@@ -4129,9 +4129,12 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
           steps[k] = Boolean((l.steps && l.steps[k]) || (r.steps && r.steps[k]));
         });
 
-        const vocabDoneIds = Array.from(new Set([...(l.vocabDoneIds || []), ...(r.vocabDoneIds || [])]));
-        const vocabIds = Array.from(new Set([...(l.vocabIds || []), ...(r.vocabIds || [])]));
-        const speakingChecked = Array.from(new Set([...(l.speakingChecked || []), ...(r.speakingChecked || [])]));
+        const toArr = (v) => (Array.isArray(v) ? v : []);
+        const vocabDoneIds = Array.from(new Set([...toArr(l.vocabDoneIds), ...toArr(r.vocabDoneIds)]));
+        const vocabIds = Array.from(new Set([...toArr(l.vocabIds), ...toArr(r.vocabIds)]));
+        const speakingChecked = (Array.isArray(l.speakingChecked) || Array.isArray(r.speakingChecked))
+          ? Array.from(new Set([...toArr(l.speakingChecked), ...toArr(r.speakingChecked)]))
+          : { ...(r.speakingChecked || {}), ...(l.speakingChecked || {}) };
 
         const lNote = (l.note || '').trim();
         const rNote = (r.note || '').trim();
