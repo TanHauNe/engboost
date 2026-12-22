@@ -682,7 +682,7 @@
         <div>
           <label class="block text-xs font-bold mb-1">GitHub Personal Access Token</label>
           <div class="flex gap-2">
-            <input id="cloud-token-input" type="password" placeholder="ghp_xxxxxxxxxxxx hoặc github_pat_..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="cloud-token-input" type="password" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="ghp_xxxxxxxxxxxx hoặc github_pat_..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <button type="button" onclick="toggleCloudTokenVisibility()" id="cloud-token-toggle-btn" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">Hiện</button>
           </div>
         </div>
@@ -690,7 +690,7 @@
         <div>
           <label class="block text-xs font-bold mb-1">Gist ID</label>
           <div class="flex gap-2">
-            <input id="cloud-gist-id-input" type="text" placeholder="Để trống nếu là lần đầu kết nối" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="cloud-gist-id-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Để trống nếu là lần đầu kết nối" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <button type="button" onclick="copyCloudGistId()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">📋 Copy</button>
           </div>
           <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -707,6 +707,8 @@
         </label>
       </div>
 
+      <div id="cloud-token-check-result" class="text-[11px] text-center hidden px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800"></div>
+
       <div id="cloud-last-synced-text" class="text-[11px] text-slate-500 dark:text-slate-400 text-center">
         Chưa đồng bộ lần nào
       </div>
@@ -714,6 +716,9 @@
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button onclick="connectAndSyncCloud()" class="col-span-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition active:scale-95">
           🔗 Kết nối & Đồng bộ ngay
+        </button>
+        <button onclick="checkCloudToken()" class="col-span-2 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
+          🔍 Kiểm tra Token & Quyền gist
         </button>
         <button onclick="pullFromCloud(true)" class="py-2 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition">
           ⬇️ Kéo từ Cloud (Pull)
@@ -3080,7 +3085,8 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
       dailyClockInterval = setInterval(() => {
         const rec = ensureTodayRecord();
         rec.seconds = (rec.seconds || 0) + 1;
-        if (rec.seconds % 5 === 0) saveState(false);
+        if (rec.seconds % 5 === 0) saveState(false, false);
+        if (rec.seconds % 60 === 0) saveState(false, true);
         const el = document.getElementById('daily-clock-display');
         const bar = document.getElementById('daily-clock-bar');
         const targetSec = (appState.dailyTargetMinutes || 12) * 60;
@@ -3894,6 +3900,22 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
     let gistConfig = { token: '', gistId: '', autoSync: true, lastSyncedAt: null };
     let cloudPushTimer = null;
     let isCloudSyncing = false;
+    let pendingCloudPush = false;
+    let rateLimitCooldownUntil = 0;
+
+    function cleanCredential(str) {
+      return String(str || '').replace(/\s+/g, '');
+    }
+
+    function getGitHubHeaders(token, includeJson = false) {
+      const headers = {
+        'Authorization': `Bearer ${cleanCredential(token)}`,
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+      if (includeJson) headers['Content-Type'] = 'application/json';
+      return headers;
+    }
 
     function loadGistConfig() {
       try {
@@ -4017,10 +4039,11 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
 
     function scheduleCloudPush() {
       if (!gistConfig.token || !gistConfig.gistId || !gistConfig.autoSync) return;
+      if (Date.now() < rateLimitCooldownUntil) return;
       clearTimeout(cloudPushTimer);
       cloudPushTimer = setTimeout(() => {
         pushToCloud(false);
-      }, 2000);
+      }, 5000);
     }
 
     function buildGistPayload() {
@@ -4036,17 +4059,71 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
       };
     }
 
-    function formatCloudError(status, err) {
+    async function parseGitHubError(res) {
       if (!navigator.onLine) return 'Mất kết nối mạng';
-      if (status === 401 || status === 403) return 'Token không hợp lệ hoặc thiếu quyền gist';
-      if (status === 404) return 'Không tìm thấy Gist ID này';
-      if (status === 422) return 'Dữ liệu Gist không hợp lệ';
-      return err?.message || `Lỗi HTTP ${status || 'mạng'}`;
+      const body = await res.json().catch(() => ({}));
+      const msg = (body && body.message) ? String(body.message) : '';
+      const remaining = res.headers.get('x-ratelimit-remaining');
+
+      if (res.status === 401) {
+        return 'Token sai, thiếu ký tự hoặc đã bị thu hồi (401).';
+      }
+      if (res.status === 403) {
+        if (msg.toLowerCase().includes('rate limit') || remaining === '0') {
+          rateLimitCooldownUntil = Date.now() + 60000;
+          return 'GitHub tạm giới hạn tần suất (403 Rate Limit). Tạm dừng auto-sync 60s...';
+        }
+        return 'Token thiếu quyền ghi Gist (403) — cần scope gist / Gists: Read and write.';
+      }
+      if (res.status === 404) {
+        return 'Không tìm thấy Gist ID này (404).';
+      }
+      if (res.status === 422) {
+        return `Dữ liệu Gist không hợp lệ (422)${msg ? ': ' + msg : ''}`;
+      }
+      return `Lỗi ${res.status}${msg ? ': ' + msg : ''}`;
+    }
+
+    async function checkCloudToken() {
+      const token = cleanCredential(document.getElementById('cloud-token-input')?.value || gistConfig.token);
+      const resultEl = document.getElementById('cloud-token-check-result');
+      if (!token) {
+        showToast('Vui lòng nhập Token trước khi kiểm tra!', '⚠️');
+        return;
+      }
+      if (resultEl) {
+        resultEl.classList.remove('hidden');
+        resultEl.textContent = '⏳ Đang kiểm tra Token...';
+      }
+      try {
+        const res = await fetch('https://api.github.com/user', {
+          method: 'GET',
+          cache: 'no-store',
+          headers: getGitHubHeaders(token)
+        });
+        if (!res.ok) {
+          const errMsg = await parseGitHubError(res);
+          if (resultEl) resultEl.innerHTML = `<span class="text-rose-500 font-semibold">❌ ${errMsg}</span>`;
+          return;
+        }
+        const user = await res.json();
+        const scopes = res.headers.get('x-oauth-scopes');
+        const hasGist = scopes === null ? true : scopes.split(',').map(s => s.trim()).includes('gist');
+        if (resultEl) {
+          if (hasGist) {
+            resultEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-semibold">✅ Tài khoản: <strong>${user.login}</strong> • Quyền: ${scopes || 'Fine-grained'}</span>`;
+          } else {
+            resultEl.innerHTML = `<span class="text-amber-600 dark:text-amber-400 font-semibold">⚠️ Tài khoản: <strong>${user.login}</strong> nhưng thiếu quyền <code>gist</code> (hiện có: ${scopes || 'không'})</span>`;
+          }
+        }
+      } catch (e) {
+        if (resultEl) resultEl.innerHTML = `<span class="text-rose-500 font-semibold">❌ Không thể kết nối GitHub (${e.message || 'lỗi mạng'})</span>`;
+      }
     }
 
     async function connectAndSyncCloud() {
-      const token = (document.getElementById('cloud-token-input')?.value || '').trim();
-      const gistId = (document.getElementById('cloud-gist-id-input')?.value || '').trim();
+      const token = cleanCredential(document.getElementById('cloud-token-input')?.value);
+      const gistId = cleanCredential(document.getElementById('cloud-gist-id-input')?.value);
       const autoSync = Boolean(document.getElementById('cloud-auto-sync-toggle')?.checked);
 
       if (!token) {
@@ -4058,20 +4135,17 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
       gistConfig.gistId = gistId;
       gistConfig.autoSync = autoSync;
       saveGistConfig();
+      updateCloudModalUI();
 
       if (!gistId) {
         setCloudSyncStatus('syncing');
         try {
           const res = await fetch('https://api.github.com/gists', {
             method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Accept': 'application/vnd.github+json',
-              'Content-Type': 'application/json'
-            },
+            headers: getGitHubHeaders(token, true),
             body: JSON.stringify(buildGistPayload())
           });
-          if (!res.ok) throw { status: res.status };
+          if (!res.ok) throw new Error(await parseGitHubError(res));
           const data = await res.json();
           gistConfig.gistId = data.id;
           gistConfig.lastSyncedAt = new Date().toISOString();
@@ -4081,7 +4155,7 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
           showToast('Đã tạo Secret Gist mới & đồng bộ thành công!', '🎉');
         } catch (err) {
           setCloudSyncStatus('error');
-          showToast(`Lỗi kết nối: ${formatCloudError(err.status, err)}`, '❌');
+          showToast(`Lỗi kết nối: ${err.message || 'Không xác định'}`, '❌');
         }
       } else {
         await pullFromCloud(true);
@@ -4089,24 +4163,26 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
     }
 
     async function pushToCloud(manual = false) {
-      if (!gistConfig.token || !gistConfig.gistId) {
+      const token = cleanCredential(gistConfig.token);
+      const gistId = cleanCredential(gistConfig.gistId);
+      if (!token || !gistId) {
         if (manual) showToast('Vui lòng kết nối Token và Gist ID trước!', '⚠️');
         return;
       }
-      if (isCloudSyncing) return;
+      if (!manual && Date.now() < rateLimitCooldownUntil) return;
+      if (isCloudSyncing) {
+        pendingCloudPush = true;
+        return;
+      }
       isCloudSyncing = true;
       setCloudSyncStatus('syncing');
       try {
-        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistConfig.gistId)}`, {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
           method: 'PATCH',
-          headers: {
-            'Authorization': `Bearer ${gistConfig.token}`,
-            'Accept': 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
+          headers: getGitHubHeaders(token, true),
           body: JSON.stringify(buildGistPayload())
         });
-        if (!res.ok) throw { status: res.status };
+        if (!res.ok) throw new Error(await parseGitHubError(res));
         gistConfig.lastSyncedAt = new Date().toISOString();
         saveGistConfig();
         updateCloudModalUI();
@@ -4114,9 +4190,13 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
         if (manual) showToast('Đã đẩy dữ liệu lên Cloud thành công!', '⬆️');
       } catch (err) {
         setCloudSyncStatus('error');
-        showToast(`Lỗi đẩy Cloud: ${formatCloudError(err.status, err)}`, '❌');
+        showToast(`Lỗi đẩy Cloud: ${err.message || 'Không xác định'}`, '❌');
       } finally {
         isCloudSyncing = false;
+        if (pendingCloudPush) {
+          pendingCloudPush = false;
+          scheduleCloudPush();
+        }
       }
     }
 
@@ -4224,7 +4304,9 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
     }
 
     async function pullFromCloud(manual = false) {
-      if (!gistConfig.token || !gistConfig.gistId) {
+      const token = cleanCredential(gistConfig.token);
+      const gistId = cleanCredential(gistConfig.gistId);
+      if (!token || !gistId) {
         if (manual) showToast('Vui lòng kết nối Token và Gist ID trước!', '⚠️');
         return;
       }
@@ -4232,15 +4314,12 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
       isCloudSyncing = true;
       setCloudSyncStatus('syncing');
       try {
-        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistConfig.gistId)}`, {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
           method: 'GET',
           cache: 'no-store',
-          headers: {
-            'Authorization': `Bearer ${gistConfig.token}`,
-            'Accept': 'application/vnd.github+json'
-          }
+          headers: getGitHubHeaders(token)
         });
-        if (!res.ok) throw { status: res.status };
+        if (!res.ok) throw new Error(await parseGitHubError(res));
         const data = await res.json();
         const fileObj = data.files && data.files[GIST_FILENAME];
         if (fileObj && fileObj.content) {
@@ -4260,14 +4339,22 @@ Chỉ trả về JSON hợp lệ trong khối code \`\`\`json ... \`\`\`.`;
         if (manual) showToast('Đã kéo & gộp dữ liệu từ Cloud thành công!', '⬇️');
       } catch (err) {
         setCloudSyncStatus('error');
-        if (manual) showToast(`Lỗi kéo Cloud: ${formatCloudError(err.status, err)}`, '❌');
+        if (manual) showToast(`Lỗi kéo Cloud: ${err.message || 'Không xác định'}`, '❌');
       } finally {
         isCloudSyncing = false;
+        if (pendingCloudPush) {
+          pendingCloudPush = false;
+          scheduleCloudPush();
+        }
       }
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && gistConfig.token && gistConfig.gistId && gistConfig.autoSync) {
+      if (!gistConfig.token || !gistConfig.gistId || !gistConfig.autoSync) return;
+      if (document.visibilityState === 'hidden') {
+        clearTimeout(cloudPushTimer);
+        pushToCloud(false);
+      } else if (document.visibilityState === 'visible') {
         pullFromCloud(false);
       }
     });
