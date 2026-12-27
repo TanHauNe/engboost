@@ -9,7 +9,8 @@ import {
   getAccountStorageKey,
   getMigrationFlagKey,
   hasMeaningfulProgress,
-  mergeAppStates
+  mergeAppStates,
+  mergePersonalCurriculumPack
 } from '../core/state-ops';
 import { diffDateKeys, getTodayKey } from '../utils/helpers';
 import { isFirebaseConfigured, signOutAccount, type AuthUser } from '../services/auth.service';
@@ -40,6 +41,7 @@ export interface EngBoostStoreState {
   updateAppState: (updater: (draft: AppState) => void, options?: { triggerSync?: boolean }) => void;
   replaceAppState: (nextState: AppState, options?: { triggerSync?: boolean }) => void;
   ensureTodayRecord: () => DailyRecord;
+  importPersonalCurriculumPack: () => Promise<void>;
   handleAuthUserChanged: (user: AuthUser | null) => Promise<void>;
   forceFirestoreSyncNow: () => Promise<void>;
   flushPendingCloudSave: () => Promise<void>;
@@ -270,6 +272,25 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
       return freshRecord;
     },
 
+    importPersonalCurriculumPack: async () => {
+      const current = get().appState;
+      const enriched = mergePersonalCurriculumPack(current);
+      const uid = get().authUser?.uid ?? null;
+      writeStorageKey(getAccountStorageKey(uid), enriched);
+      if (!uid) writeStorageKey(LEGACY_STORAGE_KEY, enriched);
+      set({ appState: enriched });
+
+      if (uid) {
+        await persistToFirestore(uid, enriched, true);
+        showToast('Đã nạp & lưu 132 từ, 16 lỗi, 6 ngữ pháp & 10 bài nói vào Firestore của bạn!', '🎉', {
+          durationMs: 4500
+        });
+      } else {
+        markGistDirtyAndSchedulePush();
+        showToast('Đã nạp bộ 132 từ vựng, 16 lỗi, 6 ngữ pháp & 10 bài nói!', '🎉');
+      }
+    },
+
     handleAuthUserChanged: async (user) => {
       const gen = ++activeAuthGeneration;
       stopFirestoreSyncListeners();
@@ -307,12 +328,22 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
 
         let finalState = localAccountState;
         let shouldWriteBack = false;
+        let autoImportedPersonalPack = false;
 
         if (remoteState) {
           finalState = mergeAppStates(localAccountState, remoteState);
           shouldWriteBack = !areStatesEqualIgnoringTimestamp(finalState, remoteState);
         } else {
           shouldWriteBack = true;
+        }
+
+        // Auto-import the owner's 132 vocab + 16 mistakes + 6 grammar + 10 speaking cards
+        // into their existing Firestore account (already has a remote doc or migrated legacy local progress).
+        // Brand-new accounts with no existing doc and no legacy data start 100% clean.
+        if (!finalState.personalPackImported && (remoteState !== null || migratedLegacy)) {
+          finalState = mergePersonalCurriculumPack(finalState);
+          shouldWriteBack = true;
+          autoImportedPersonalPack = true;
         }
 
         writeStorageKey(getAccountStorageKey(user.uid), finalState);
@@ -330,7 +361,13 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
         });
         setCloudSyncStatus('synced');
 
-        if (migratedLegacy) {
+        if (autoImportedPersonalPack) {
+          showToast(
+            'Đã nạp toàn bộ 132 từ vựng, 16 lỗi, 6 ngữ pháp & 10 bài nói vào Firestore tài khoản của bạn!',
+            '🎉',
+            { durationMs: 4800 }
+          );
+        } else if (migratedLegacy) {
           showToast('Đã tự động nhập dữ liệu học cũ vào tài khoản của bạn!', '🎉', { durationMs: 4200 });
         }
 

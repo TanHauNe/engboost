@@ -5,6 +5,7 @@ import {
   DailyRecordSchema,
   GrammarItem,
   MistakeItem,
+  SpeakingCardItem,
   VocabItem,
   sanitizeState
 } from '../schemas/app.schema';
@@ -13,6 +14,7 @@ import {
   CORE_GRAMMAR_DATA,
   DEFAULT_VOCAB,
   MISTAKES_DATA,
+  SPEAKING_CARDS,
   SPOT_FIX_QUESTIONS,
   type SpotFixQuestion
 } from '../data/curriculum';
@@ -174,6 +176,8 @@ export function mergeAppStates(localRaw: unknown, remoteRaw: unknown): AppState 
     customVocab: mergeById(local.customVocab, remote.customVocab),
     customGrammar: mergeById(local.customGrammar, remote.customGrammar),
     customMistakes: mergeById(local.customMistakes, remote.customMistakes),
+    customSpeaking: mergeById(local.customSpeaking, remote.customSpeaking),
+    personalPackImported: Boolean(local.personalPackImported || remote.personalPackImported),
     importLogs: mergedImportLogs,
     dailyHistory: mergeDailyHistory(local.dailyHistory, remote.dailyHistory, localNewer),
     bestScores: {
@@ -202,7 +206,14 @@ export function areStatesEqualIgnoringTimestamp(a: unknown, b: unknown): boolean
 
 export function hasMeaningfulProgress(state: AppState): boolean {
   if (Object.keys(state.statusMap).length > 0) return true;
-  if (state.customVocab.length > 0 || state.customGrammar.length > 0 || state.customMistakes.length > 0) return true;
+  if (
+    state.customVocab.length > 0 ||
+    state.customGrammar.length > 0 ||
+    state.customMistakes.length > 0 ||
+    state.customSpeaking.length > 0
+  ) {
+    return true;
+  }
   if (state.quizSessions > 0) return true;
   for (const rec of Object.values(state.dailyHistory)) {
     if (
@@ -218,6 +229,41 @@ export function hasMeaningfulProgress(state: AppState): boolean {
   return false;
 }
 
+/**
+ * Merge the user's personal curriculum pack (132 vocab, 16 mistakes, 6 core grammar,
+ * 10 speaking cards) into a specific account's AppState without duplicating existing IDs.
+ */
+export function mergePersonalCurriculumPack(state: AppState): AppState {
+  const baseVocab: VocabItem[] = DEFAULT_VOCAB.map((v) => ({
+    ...v,
+    createdAt: v.createdAt ?? null
+  }));
+  const baseMistakes: MistakeItem[] = MISTAKES_DATA.map((m, idx) => ({
+    ...m,
+    id: m.id || `base_m_${idx + 1}`,
+    createdAt: m.createdAt ?? null
+  }));
+  const baseGrammar: GrammarItem[] = CORE_GRAMMAR_DATA.map((g, idx) => ({
+    ...g,
+    id: g.id || `base_g_${idx + 1}`,
+    createdAt: g.createdAt ?? null
+  }));
+  const baseSpeaking: SpeakingCardItem[] = SPEAKING_CARDS.map((s) => ({
+    ...s,
+    createdAt: null
+  }));
+
+  return {
+    ...state,
+    customVocab: mergeById(state.customVocab, baseVocab),
+    customMistakes: mergeById(state.customMistakes, baseMistakes),
+    customGrammar: mergeById(state.customGrammar, baseGrammar),
+    customSpeaking: mergeById(state.customSpeaking, baseSpeaking),
+    personalPackImported: true,
+    updatedAt: new Date().toISOString()
+  };
+}
+
 export function getDailyWordQuota(targetMinutes: number): number {
   const m = Number(targetMinutes) || 12;
   if (m <= 10) return 6;
@@ -226,11 +272,11 @@ export function getDailyWordQuota(targetMinutes: number): number {
 }
 
 export function getAllVocab(state: AppState): VocabItem[] {
-  return [...state.customVocab, ...DEFAULT_VOCAB];
+  return [...state.customVocab];
 }
 
 export function getAllCategories(state: AppState): string[] {
-  const set = new Set<string>(CATEGORIES);
+  const set = new Set<string>();
   state.customVocab.forEach((v) => {
     if (v.category && v.category.trim()) set.add(v.category.trim());
   });
@@ -238,36 +284,42 @@ export function getAllCategories(state: AppState): string[] {
 }
 
 export function getAllMistakes(state: AppState): MistakeItem[] {
-  return [...state.customMistakes, ...MISTAKES_DATA];
+  return [...state.customMistakes];
 }
 
 export function getAllGrammar(state: AppState): GrammarItem[] {
-  return [...state.customGrammar, ...CORE_GRAMMAR_DATA];
+  return [...state.customGrammar];
+}
+
+export function getAllSpeaking(state: AppState): SpeakingCardItem[] {
+  return [...state.customSpeaking];
 }
 
 export function getAllSpotFixQuestions(state: AppState): SpotFixQuestion[] {
-  const customQs: SpotFixQuestion[] = state.customMistakes
-    .filter((m) => m.wrong && m.right && m.wrong.trim() !== m.right.trim())
-    .map((m) => {
-      const right = m.right.trim();
-      const wrong = m.wrong.trim();
-      const words = right.split(/\s+/);
-      let altDistractor =
-        words.length > 2 ? `${words.slice(0, -1).join(' ')} (sai cấu trúc)` : `${wrong} (không cần sửa)`;
-      if (altDistractor === right || altDistractor === wrong) {
-        altDistractor = `${wrong} — giữ nguyên`;
-      }
-      const uniqueOpts = Array.from(new Set([right, `${wrong.replace(/\.$/, '')} (giữ nguyên)`, altDistractor])).sort(
-        (a, b) => a.localeCompare(b)
-      );
-      return {
-        wrong,
-        options: uniqueOpts,
-        answer: uniqueOpts.indexOf(right),
-        explain: m.tip || m.reason || 'Lỗi giao tiếp mới nhập từ Gemini.'
-      };
-    });
-  return [...customQs, ...SPOT_FIX_QUESTIONS];
+  const hasBaseMistakes = state.customMistakes.some((m) => m.id?.startsWith('base_m_'));
+  const extraMistakes = state.customMistakes.filter(
+    (m) => !m.id?.startsWith('base_m_') && m.wrong && m.right && m.wrong.trim() !== m.right.trim()
+  );
+  const customQs: SpotFixQuestion[] = extraMistakes.map((m) => {
+    const right = m.right.trim();
+    const wrong = m.wrong.trim();
+    const words = right.split(/\s+/);
+    let altDistractor =
+      words.length > 2 ? `${words.slice(0, -1).join(' ')} (sai cấu trúc)` : `${wrong} (không cần sửa)`;
+    if (altDistractor === right || altDistractor === wrong) {
+      altDistractor = `${wrong} — giữ nguyên`;
+    }
+    const uniqueOpts = Array.from(new Set([right, `${wrong.replace(/\.$/, '')} (giữ nguyên)`, altDistractor])).sort(
+      (a, b) => a.localeCompare(b)
+    );
+    return {
+      wrong,
+      options: uniqueOpts,
+      answer: uniqueOpts.indexOf(right),
+      explain: m.tip || m.reason || 'Lỗi giao tiếp mới nhập từ Gemini.'
+    };
+  });
+  return hasBaseMistakes ? [...customQs, ...SPOT_FIX_QUESTIONS] : customQs;
 }
 
 export function createTodayRecord(state: AppState, dateKey: string = getTodayKey()): DailyRecord {

@@ -143,7 +143,21 @@ export function renderDashboard(): void {
 
   const barsEl = document.getElementById('dash-category-bars');
   if (!barsEl) return;
-  barsEl.innerHTML = getAllCategories(appState)
+  const cats = getAllCategories(appState);
+  if (cats.length === 0) {
+    barsEl.innerHTML = `
+      <div class="col-span-full text-center py-6 space-y-3">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Kho từ vựng của tài khoản này hiện đang trống. Hãy bắt đầu nạp từ mới từ Gemini, thêm thủ công hoặc nạp bộ mẫu!</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" onclick="openGeminiModal()" class="eb-btn-touch px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 text-white text-xs font-bold">✨ Nhập từ Gemini</button>
+          <button type="button" onclick="openImportModal('single')" class="eb-btn-touch px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-bold">+ Thêm từ</button>
+          <button type="button" onclick="handleImportPersonalPack()" class="eb-btn-touch px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">📦 Nạp bộ 132 từ mẫu</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  barsEl.innerHTML = cats
     .map((cat) => {
       const items = all.filter((v) => v.category === cat);
       const mCount = items.filter((v) => appState.statusMap[v.id] === 'mastered').length;

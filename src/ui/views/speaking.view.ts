@@ -1,4 +1,4 @@
-import { SPEAKING_CARDS } from '../../data/curriculum';
+import { getAllSpeaking } from '../../core/state-ops';
 import { playChime } from '../../services/speech.service';
 import { appStore } from '../../store/app.store';
 import { escapeAttr, escapeHtml } from '../../utils/helpers';
@@ -27,9 +27,23 @@ export function stopAllSpeakingTimers(): void {
 export function renderSpeakingSection(): void {
   const container = document.getElementById('speaking-list');
   if (!container) return;
-  const speechRate = appStore.getState().appState.speechRate || 1.0;
+  const { appState } = appStore.getState();
+  const speechRate = appState.speechRate || 1.0;
+  const cards = getAllSpeaking(appState);
 
-  container.innerHTML = SPEAKING_CARDS.map((card, idx) => {
+  if (cards.length === 0) {
+    container.innerHTML = `
+      <div class="eb-card border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
+        <div class="text-4xl" aria-hidden="true">🎙️</div>
+        <h3 class="text-base font-extrabold">Chưa có chủ đề luyện nói nào trong tài khoản này</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">Bạn có thể nạp bộ 10 chủ đề giao tiếp thực chiến có sẵn (hoặc thêm mới sau) vào tài khoản của mình.</p>
+        <button type="button" onclick="handleImportPersonalPack()" class="eb-btn-touch px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">📦 Nạp bộ dữ liệu mẫu (132 từ + 10 bài nói)</button>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = cards.map((card, idx) => {
     const t = speakingTimers[card.id] || { duration: 60, seconds: 60, running: false, interval: null };
     return `
       <article class="eb-card border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">

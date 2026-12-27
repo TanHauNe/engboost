@@ -27,6 +27,7 @@ import {
   handleEmailLoginSubmit,
   handleEmailRegisterSubmit,
   handleGoogleSignInClick,
+  handleImportPersonalPack,
   handleLogoutClick,
   handlePasswordResetSubmit,
   openAccountModal,
@@ -292,6 +293,7 @@ const globalHandlers = {
   handleGoogleSignInClick,
   handlePasswordResetSubmit,
   handleAccountSyncNow,
+  handleImportPersonalPack,
   handleLogoutClick,
 
   // Daily

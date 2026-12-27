@@ -118,7 +118,15 @@ function renderSpotFix(): void {
   if (!ws) return;
   const allQs = getAllSpotFixQuestions(appStore.getState().appState);
   if (!allQs.length) {
-    ws.innerHTML = '<p class="text-sm text-slate-500 text-center py-8">Chưa có câu hỏi sửa lỗi nào.</p>';
+    ws.innerHTML = `
+      <div class="text-center py-8 space-y-3">
+        <p class="text-sm text-slate-500">Chưa có câu hỏi sửa lỗi nào trong tài khoản này.</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" onclick="openGeminiModal()" class="eb-btn-touch px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">✨ Nạp từ Gemini</button>
+          <button type="button" onclick="handleImportPersonalPack()" class="eb-btn-touch px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">📦 Nạp bộ dữ liệu mẫu</button>
+        </div>
+      </div>
+    `;
     return;
   }
 
@@ -384,7 +392,7 @@ export function startReflexQuiz(): void {
   }
   if (pool.length < 4) pool = all;
 
-  const picked = shuffleArray(pool).slice(0, Math.min(10, pool.length));
+  const picked = all.length >= 4 ? shuffleArray(pool).slice(0, Math.min(10, pool.length)) : [];
   rxState.questions = picked.map((word) => {
     const distractors = shuffleArray(all.filter((v) => v.id !== word.id)).slice(0, 3);
     const options = shuffleArray([word, ...distractors]);
@@ -482,7 +490,17 @@ export function renderReflexQuiz(): void {
 
   const current = rxState.questions[rxState.idx];
   if (!current) {
-    ws.innerHTML = headerControls + '<p class="text-sm text-slate-500 text-center py-8">Không đủ từ vựng để tạo bài tập phản xạ.</p>';
+    ws.innerHTML =
+      headerControls +
+      `
+      <div class="text-center py-8 space-y-3">
+        <p class="text-sm text-slate-500">Cần tối thiểu 4 từ vựng trong tài khoản để tạo bài tập phản xạ nhanh.</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" onclick="openImportModal('single')" class="eb-btn-touch px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Thêm từ mới</button>
+          <button type="button" onclick="handleImportPersonalPack()" class="eb-btn-touch px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">📦 Nạp bộ 132 từ mẫu</button>
+        </div>
+      </div>
+    `;
     return;
   }
 

@@ -2,13 +2,13 @@ import {
   buildIcsReminderContent,
   computeDisciplineStreak,
   getAllGrammar,
+  getAllSpeaking,
   getAllSpotFixQuestions,
   getAllVocab,
   getDailyDoneCount,
   getDailyWordQuota
 } from '../../core/state-ops';
-import { SPEAKING_CARDS, type SpeakingCard } from '../../data/curriculum';
-import type { DailyRecord, GrammarItem, WordStatus } from '../../schemas/app.schema';
+import type { DailyRecord, GrammarItem, SpeakingCardItem, WordStatus } from '../../schemas/app.schema';
 import { playChime, speakText as speakRaw } from '../../services/speech.service';
 import { appStore } from '../../store/app.store';
 import {
@@ -198,11 +198,14 @@ export function downloadDailyCalendarReminder(): void {
 
 function getTodayGrammar(): GrammarItem | undefined {
   const list = getAllGrammar(appStore.getState().appState);
+  if (list.length === 0) return undefined;
   return list[hashString(getTodayKey()) % list.length];
 }
 
-function getTodaySpeaking(): SpeakingCard {
-  return SPEAKING_CARDS[hashString(getTodayKey()) % SPEAKING_CARDS.length];
+function getTodaySpeaking(): SpeakingCardItem | undefined {
+  const cards = getAllSpeaking(appStore.getState().appState);
+  if (cards.length === 0) return undefined;
+  return cards[hashString(getTodayKey()) % cards.length];
 }
 
 function buildDailyQuizItems(): DailyQuizItem[] {
@@ -217,37 +220,45 @@ function buildDailyQuizItems(): DailyQuizItem[] {
   const todayWords = rec.vocabIds
     .map((id) => all.find((v) => v.id === id))
     .filter((v): v is NonNullable<typeof v> => Boolean(v));
-  const vocabPool = todayWords.length >= 3 ? todayWords.slice(0, 3) : all.slice(0, 3);
+  const vocabPool = todayWords.length >= 3 ? todayWords.slice(0, 3) : all.slice(0, Math.min(3, all.length));
 
-  const vocabQs: DailyQuizItem[] = vocabPool.map((word, idx) => {
-    const distractors = all
-      .filter((v) => v.id !== word.id)
-      .sort((a, b) => (hashString(key + a.id + idx) % 97) - (hashString(key + b.id + idx) % 97))
-      .slice(0, 3);
-    const options = [word, ...distractors].sort((a, b) => a.term.localeCompare(b.term));
-    return {
-      kind: 'vocab',
-      prompt: `Nghĩa của "${word.term}" là gì?`,
-      speak: word.term,
-      options: options.map((o) => o.meaning),
-      answer: options.findIndex((o) => o.id === word.id),
-      explain: `${word.term} = ${word.meaning}${word.example ? ` ("${word.example}")` : ''}`
-    };
-  });
+  const vocabQs: DailyQuizItem[] =
+    all.length >= 2
+      ? vocabPool.map((word, idx) => {
+          const distractors = all
+            .filter((v) => v.id !== word.id)
+            .sort((a, b) => (hashString(key + a.id + idx) % 97) - (hashString(key + b.id + idx) % 97))
+            .slice(0, 3);
+          const options = [word, ...distractors].sort((a, b) => a.term.localeCompare(b.term));
+          return {
+            kind: 'vocab',
+            prompt: `Nghĩa của "${word.term}" là gì?`,
+            speak: word.term,
+            options: options.map((o) => o.meaning),
+            answer: options.findIndex((o) => o.id === word.id),
+            explain: `${word.term} = ${word.meaning}${word.example ? ` ("${word.example}")` : ''}`
+          };
+        })
+      : [];
 
   const sfAll = getAllSpotFixQuestions(state);
   const seed = hashString(key);
-  const sfQs: DailyQuizItem[] = [0, 1].map((offset) => {
-    const q = sfAll[(seed + offset * 3) % sfAll.length];
-    return {
-      kind: 'fix',
-      prompt: `Sửa câu hay nói nhầm: "${q.wrong}"`,
-      speak: q.options[q.answer],
-      options: q.options,
-      answer: q.answer,
-      explain: q.explain
-    };
-  });
+  const sfQs: DailyQuizItem[] =
+    sfAll.length > 0
+      ? [0, 1]
+          .slice(0, sfAll.length)
+          .map((offset) => {
+            const q = sfAll[(seed + offset * 3) % sfAll.length];
+            return {
+              kind: 'fix',
+              prompt: `Sửa câu hay nói nhầm: "${q.wrong}"`,
+              speak: q.options[q.answer],
+              options: q.options,
+              answer: q.answer,
+              explain: q.explain
+            };
+          })
+      : [];
 
   dailyQuizRuntime = { dateKey: key, items: [...vocabQs, ...sfQs], idx: 0, answered: false, selected: null, right: 0 };
   return dailyQuizRuntime.items;
@@ -817,6 +828,14 @@ export function completeDailyGrammarStep(): void {
 function renderDailyStep4Speaking(rec: DailyRecord): string {
   const { speechRate } = appStore.getState().appState;
   const card = getTodaySpeaking();
+  if (!card) {
+    return `
+      <div class="text-center py-8 space-y-3">
+        <p class="text-sm text-slate-500">Chưa có chủ đề luyện nói trong tài khoản của bạn.</p>
+        <button type="button" onclick="handleImportPersonalPack()" class="eb-btn-touch px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">📦 Nạp bộ dữ liệu mẫu</button>
+      </div>
+    `;
+  }
   const checkedMap = rec.speakingChecked || {};
   const checkedCount = card.keywords.filter((_, idx) => Boolean(checkedMap[String(idx)])).length;
   const spokenSec = rec.speakingSeconds || 0;
@@ -957,6 +976,7 @@ export function completeDailySpeakingStep(): void {
   const key = getTodayKey();
   const rec = appStore.getState().ensureTodayRecord();
   const card = getTodaySpeaking();
+  if (!card) return;
   const checkedCount = card.keywords.filter((_, idx) => Boolean((rec.speakingChecked || {})[String(idx)])).length;
   if ((rec.speakingSeconds || 0) < 25 && checkedCount < 2 && !rec.steps.speaking) {
     showToast('Hãy bấm giờ nói ít nhất 25 giây hoặc tick tối thiểu 2 từ khóa đã nói nhé!', '🎙️');

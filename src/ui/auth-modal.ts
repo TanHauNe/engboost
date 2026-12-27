@@ -195,7 +195,7 @@ export function renderAccountModalContent(): void {
         : 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-300';
 
   const masteredCount = Object.values(appState.statusMap).filter((v) => v === 'mastered').length;
-  const customCount = appState.customVocab.length + appState.customGrammar.length + appState.customMistakes.length;
+  const vocabCount = appState.customVocab.length;
   const daysCompleted = Object.values(appState.dailyHistory).filter((d) => d.completed).length;
 
   wrap.innerHTML = `
@@ -220,20 +220,34 @@ export function renderAccountModalContent(): void {
 
     <div class="grid grid-cols-3 gap-2 text-center">
       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+        <div class="text-base font-extrabold text-indigo-600 dark:text-indigo-400">${vocabCount}</div>
+        <div class="text-[11px] text-slate-500">Từ trong DB</div>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
         <div class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">${masteredCount}</div>
         <div class="text-[11px] text-slate-500">Từ đã thuộc</div>
       </div>
       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
-        <div class="text-base font-extrabold text-indigo-600 dark:text-indigo-400">${daysCompleted}</div>
+        <div class="text-base font-extrabold text-amber-500">${daysCompleted}</div>
         <div class="text-[11px] text-slate-500">Ngày kỷ luật</div>
-      </div>
-      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
-        <div class="text-base font-extrabold text-amber-500">${customCount}</div>
-        <div class="text-[11px] text-slate-500">Mục tự nạp</div>
       </div>
     </div>
 
+    <div class="text-[11px] text-slate-500 dark:text-slate-400 text-center">
+      Firestore hiện lưu: <strong>${appState.customVocab.length} từ</strong> • <strong>${appState.customMistakes.length} lỗi</strong> • <strong>${appState.customGrammar.length} ngữ pháp</strong> • <strong>${appState.customSpeaking.length} bài nói</strong>
+    </div>
+
     <div class="flex flex-col gap-2 pt-1">
+      ${
+        !appState.personalPackImported
+          ? `
+        <button type="button" id="account-import-pack-btn" onclick="handleImportPersonalPack()" class="eb-btn-touch w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition">
+          ${iconSvg('download', 'w-4 h-4')}
+          <span>Nạp bộ dữ liệu cá nhân (132 từ + 10 bài nói)</span>
+        </button>
+      `
+          : ''
+      }
       <button type="button" id="account-sync-now-btn" onclick="handleAccountSyncNow()" class="eb-btn-touch w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition">
         ${iconSvg('refreshCw', 'w-4 h-4')}
         <span>Đồng bộ lên Cloud ngay</span>
@@ -334,6 +348,17 @@ export async function handleAccountSyncNow(): Promise<void> {
   setButtonLoading(btn, true, 'Đang đồng bộ...');
   try {
     await appStore.getState().forceFirestoreSyncNow();
+    renderAccountModalContent();
+  } finally {
+    setButtonLoading(btn, false);
+  }
+}
+
+export async function handleImportPersonalPack(): Promise<void> {
+  const btn = document.getElementById('account-import-pack-btn') as HTMLButtonElement | null;
+  setButtonLoading(btn, true, 'Đang nạp vào Firestore...');
+  try {
+    await appStore.getState().importPersonalCurriculumPack();
     renderAccountModalContent();
   } finally {
     setButtonLoading(btn, false);

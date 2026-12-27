@@ -287,7 +287,7 @@ function renderVocabList(): void {
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" onclick="speakText('${escapeAttr(item.term)}')" class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center transition" aria-label="Nghe phát âm ${escapeAttr(item.term)}" title="Nghe phát âm">🔊</button>
-                ${isCustom ? `<button type="button" onclick="deleteCustomVocab('${escapeAttr(item.id)}')" class="w-9 h-10 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 flex items-center justify-center text-xs transition" aria-label="Xóa từ ${escapeAttr(item.term)}" title="Xóa từ này">🗑️</button>` : ''}
+                <button type="button" onclick="deleteCustomVocab('${escapeAttr(item.id)}')" class="w-9 h-10 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 flex items-center justify-center text-xs transition" aria-label="Xóa từ ${escapeAttr(item.term)}" title="Xóa từ này">🗑️</button>
               </div>
             </div>
 

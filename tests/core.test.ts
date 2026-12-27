@@ -14,6 +14,7 @@ import {
   getMigrationFlagKey,
   hasMeaningfulProgress,
   mergeAppStates,
+  mergePersonalCurriculumPack,
   parseGeminiImportText
 } from '../src/core/state-ops';
 import { DEFAULT_VOCAB, SPEAKING_CARDS } from '../src/data/curriculum';
@@ -239,6 +240,16 @@ describe('Account Isolation, Smart Merge & Curriculum Integrity', () => {
     };
     expect(computeDisciplineStreak(hist, today)).toBe(2);
 
+    const seededState = mergePersonalCurriculumPack(createDefaultState());
+    expect(seededState.personalPackImported).toBe(true);
+    expect(seededState.customVocab).toHaveLength(132);
+    expect(seededState.customMistakes).toHaveLength(16);
+    expect(seededState.customGrammar).toHaveLength(6);
+    expect(seededState.customSpeaking).toHaveLength(10);
+    // Calling mergePersonalCurriculumPack again is idempotent (zero duplicates)
+    const seededAgain = mergePersonalCurriculumPack(seededState);
+    expect(seededAgain.customVocab).toHaveLength(132);
+
     const parsed = parseGeminiImportText(
       JSON.stringify({
         vocab: [
@@ -247,7 +258,7 @@ describe('Account Isolation, Smart Merge & Curriculum Integrity', () => {
           { word: 'Circle Back', meaning: 'dup' }
         ]
       }),
-      createDefaultState()
+      seededState
     );
     expect(parsed.vocab.map((v) => v.isDup)).toEqual([true, false, true]);
 

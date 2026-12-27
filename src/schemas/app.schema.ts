@@ -51,6 +51,18 @@ export const MistakeItemSchema = z.object({
 });
 export type MistakeItem = z.infer<typeof MistakeItemSchema>;
 
+export const SpeakingCardSchema = z.object({
+  id: z.string().trim().min(1),
+  tag: z.string().trim().default('Giao tiếp'),
+  en: z.string().trim().min(1),
+  vi: z.string().trim().default(''),
+  bullets: z.array(z.string().trim()).default([]),
+  keywords: z.array(z.string().trim()).default([]),
+  sample: z.string().trim().default(''),
+  createdAt: z.string().nullable().optional()
+});
+export type SpeakingCardItem = z.infer<typeof SpeakingCardSchema>;
+
 export const DailyStepsSchema = z.object({
   vocab: z.boolean().default(false),
   quiz: z.boolean().default(false),
@@ -205,6 +217,21 @@ const RawMistakeNormalizer = z.preprocess((item) => {
   };
 }, MistakeItemSchema);
 
+const RawSpeakingNormalizer = z.preprocess((item) => {
+  if (!item || typeof item !== 'object') return item;
+  const o = item as Record<string, unknown>;
+  return {
+    id: String(o.id || `sp_${Date.now()}`).trim(),
+    tag: String(o.tag ?? 'Giao tiếp').trim() || 'Giao tiếp',
+    en: String(o.en ?? '').trim(),
+    vi: String(o.vi ?? '').trim(),
+    bullets: Array.isArray(o.bullets) ? o.bullets.map((b) => String(b).trim()).filter(Boolean) : [],
+    keywords: Array.isArray(o.keywords) ? o.keywords.map((k) => String(k).trim()).filter(Boolean) : [],
+    sample: String(o.sample ?? '').trim(),
+    createdAt: typeof o.createdAt === 'string' && !Number.isNaN(Date.parse(o.createdAt)) ? o.createdAt : null
+  };
+}, SpeakingCardSchema);
+
 /**
  * Strict AppState schema with safe coercion & automatic stripping of any
  * sensitive or unrecognized keys (e.g. token, gistId).
@@ -214,6 +241,8 @@ export const AppStateSchema = z.object({
   customVocab: z.preprocess((v) => sanitizeArray(v, RawVocabNormalizer), z.array(VocabItemSchema)).default([]),
   customGrammar: z.preprocess((v) => sanitizeArray(v, RawGrammarNormalizer), z.array(GrammarItemSchema)).default([]),
   customMistakes: z.preprocess((v) => sanitizeArray(v, RawMistakeNormalizer), z.array(MistakeItemSchema)).default([]),
+  customSpeaking: z.preprocess((v) => sanitizeArray(v, RawSpeakingNormalizer), z.array(SpeakingCardSchema)).default([]),
+  personalPackImported: z.preprocess((v) => Boolean(v), z.boolean()).default(false),
   importLogs: z.preprocess(
     (v) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).slice(0, 20) : []),
     z.array(z.string())
