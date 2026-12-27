@@ -204,8 +204,8 @@ export function renderAccountModalContent(): void {
       <div class="min-w-0 flex-1">
         <div class="text-sm font-extrabold truncate">${escapeHtml(authUser.displayName)}</div>
         <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(authUser.email)}</div>
-        <div class="inline-flex items-center gap-1 mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-          ${iconSvg('shieldCheck', 'w-3 h-3')}
+        <div class="eb-badge eb-badge-sm eb-badge-brand mt-1.5">
+          ${iconSvg('shieldCheck', 'w-3 h-3 shrink-0')}
           <span>Tách dữ liệu riêng theo tài khoản</span>
         </div>
       </div>

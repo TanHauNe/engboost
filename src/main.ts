@@ -191,10 +191,16 @@ function speakText(text: string): void {
 }
 
 function updateGlobalCounters(): void {
-  const { appState } = appStore.getState();
+  const { appState, currentTab } = appStore.getState();
   const all = getAllVocab(appState);
   const navCount = document.getElementById('nav-vocab-count');
-  if (navCount) navCount.textContent = String(all.length);
+  if (navCount) {
+    navCount.textContent = String(all.length);
+    navCount.className =
+      currentTab === 'vocab'
+        ? 'eb-badge eb-badge-sm eb-badge-glass'
+        : 'eb-badge eb-badge-sm eb-badge-neutral';
+  }
 
   const navDaily = document.getElementById('nav-daily-badge');
   if (navDaily) {
@@ -202,8 +208,10 @@ function updateGlobalCounters(): void {
     navDaily.textContent = doneCount === 4 ? '✓ 4/4' : `${doneCount}/4`;
     navDaily.className =
       doneCount === 4
-        ? 'text-[11px] px-1.5 py-0.5 rounded-md bg-emerald-500 text-white font-bold'
-        : 'text-[11px] px-1.5 py-0.5 rounded-md bg-amber-400/25 text-amber-700 dark:text-amber-300 font-bold';
+        ? 'eb-badge eb-badge-sm eb-badge-solid-success'
+        : currentTab === 'daily'
+          ? 'eb-badge eb-badge-sm eb-badge-glass-amber'
+          : 'eb-badge eb-badge-sm eb-badge-warning';
   }
 
   (['spotFix', 'gapFill', 'reflex'] as const).forEach((m) => {
@@ -212,8 +220,8 @@ function updateGlobalCounters(): void {
       const val = appState.bestScores[m];
       badge.textContent = val ? `Tốt nhất: ${val}` : 'Chưa làm';
       badge.className = val
-        ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
-        : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        ? 'eb-badge eb-badge-sm eb-badge-success'
+        : 'eb-badge eb-badge-sm eb-badge-neutral';
     }
   });
 }
@@ -251,6 +259,7 @@ function switchMainTab(tab: MainTab): void {
       : 'main-tab-btn eb-btn-touch shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
   });
 
+  updateGlobalCounters();
   renderCurrentTab();
 }
 

@@ -335,9 +335,9 @@ export function renderDailyTab(): void {
     <div class="rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6 shadow-md space-y-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2 mb-1.5">
-            <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold">🔥 Chuỗi kỷ luật: ${streak} ngày</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200 text-xs font-semibold">Ngày ${getTodayKey()}</span>
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="eb-badge eb-badge-glass-amber">🔥 Chuỗi kỷ luật: ${streak} ngày</span>
+            <span class="eb-badge eb-badge-glass">Ngày ${getTodayKey()}</span>
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold">Kỷ luật ${targetMin} phút mỗi ngày</h2>
           <p class="text-xs text-slate-300 mt-1">Quy tắc: Hoàn thành đủ 4/4 bước bên dưới mới được tính giữ chuỗi hôm nay. Không bỏ dở giữa chừng!</p>
@@ -384,7 +384,7 @@ export function renderDailyTab(): void {
             <div class="text-xs text-emerald-700 dark:text-emerald-300">${targetMin} phút mỗi ngày = hơn ${Math.round((targetMin * 365) / 60)} giờ tiếng Anh thực chiến mỗi năm. Hẹn gặp lại bạn ngày mai!</div>
           </div>
         </div>
-        <span class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold self-start sm:self-center shrink-0">🔥 Chuỗi: ${streak} ngày</span>
+        <span class="eb-badge eb-badge-solid-success self-start sm:self-center">🔥 Chuỗi: ${streak} ngày</span>
       </div>
     `
         : ''
@@ -404,7 +404,7 @@ export function renderDailyTab(): void {
             <button type="button" onclick="setDailyStep(${s.num})" aria-current="${isActive ? 'step' : 'false'}" class="text-left p-3.5 rounded-2xl transition ${cls}">
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <span class="text-lg" aria-hidden="true">${isDone ? '✅' : s.icon}</span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${s.mins}</span>
+                <span class="eb-badge eb-badge-sm ${isDone ? 'eb-badge-success' : 'eb-badge-neutral'}">${s.mins}</span>
               </div>
               <div class="text-xs sm:text-sm font-extrabold">Bước ${s.num}: ${s.title}</div>
               <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${s.sub}</div>
@@ -485,7 +485,7 @@ function renderDailyStep1Vocab(rec: DailyRecord): string {
           <h3 class="text-base font-extrabold">Bước 1: Nạp &amp; Ôn ${cards.length} từ trọng tâm hôm nay</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">Nghe phát âm, lật xem nghĩa và đánh giá từng từ để hoàn thành bước này.</p>
         </div>
-        <span class="px-3 py-1 rounded-full text-xs font-bold ${rec.steps.vocab ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300'}">
+        <span class="eb-badge ${rec.steps.vocab ? 'eb-badge-success' : 'eb-badge-brand'}">
           Đã xử lý: ${doneSet.size}/${cards.length}
         </span>
       </div>
@@ -501,9 +501,9 @@ function renderDailyStep1Vocab(rec: DailyRecord): string {
       </div>
 
       <div role="button" tabindex="0" onclick="toggleDailyVocabFlip()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDailyVocabFlip();}" class="cursor-pointer select-text rounded-3xl border-2 ${isCardDone ? 'border-emerald-300 dark:border-emerald-800' : 'border-indigo-200 dark:border-indigo-900'} ${dailyVocabFlipped ? 'bg-gradient-to-br from-indigo-600 to-indigo-700 text-white' : 'bg-slate-50 dark:bg-slate-800/70'} p-5 sm:p-6 min-h-[250px] flex flex-col justify-between transition shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full ${dailyVocabFlipped ? 'bg-white/20 text-white' : 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-300'}">Từ ${dailyVocabIdx + 1}/${cards.length} • ${escapeHtml(card.category)}</span>
-          <button type="button" onclick="event.stopPropagation(); startDailySessionClock(); speakText('${escapeAttr(dailyVocabFlipped && card.example ? card.example : card.term)}')" class="eb-btn-touch px-3 py-1.5 rounded-xl text-xs font-bold ${dailyVocabFlipped ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300'}" aria-label="${dailyVocabFlipped ? 'Nghe ví dụ' : 'Nghe phát âm từ'}">
+        <div class="flex items-center justify-between gap-2 min-w-0">
+          <span class="eb-badge max-w-[65%] ${dailyVocabFlipped ? 'eb-badge-glass' : 'eb-badge-brand'}">Từ ${dailyVocabIdx + 1}/${cards.length} • ${escapeHtml(card.category)}</span>
+          <button type="button" onclick="event.stopPropagation(); startDailySessionClock(); speakText('${escapeAttr(dailyVocabFlipped && card.example ? card.example : card.term)}')" class="eb-btn-touch shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold ${dailyVocabFlipped ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300'}" aria-label="${dailyVocabFlipped ? 'Nghe ví dụ' : 'Nghe phát âm từ'}">
             🔊 ${dailyVocabFlipped ? 'Nghe ví dụ' : 'Nghe từ'}
           </button>
         </div>
@@ -743,7 +743,7 @@ function renderDailyStep3Grammar(rec: DailyRecord): string {
           <h3 class="text-base font-extrabold">Bước 3: 1 Điểm Ngữ pháp + Tự đặt 1 câu tiếng Anh</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">Đọc kỹ quy tắc hôm nay, nghe câu mẫu rồi tự viết 1 câu áp dụng thực tế của riêng bạn.</p>
         </div>
-        ${rec.steps.grammar ? '<span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold">✅ Đã hoàn thành</span>' : ''}
+        ${rec.steps.grammar ? '<span class="eb-badge eb-badge-success">✅ Đã hoàn thành</span>' : ''}
       </div>
 
       <div class="rounded-2xl border border-indigo-200/80 dark:border-indigo-900 p-4 space-y-3">
@@ -846,7 +846,7 @@ function renderDailyStep4Speaking(rec: DailyRecord): string {
     <div class="max-w-2xl mx-auto space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div class="min-w-0">
-          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${escapeHtml(card.tag)}</span>
+          <span class="eb-badge eb-badge-brand">${escapeHtml(card.tag)}</span>
           <h3 class="text-base sm:text-lg font-extrabold mt-1 eb-break-safe">${escapeHtml(card.en)}</h3>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">${escapeHtml(card.vi)}</p>
         </div>
@@ -874,7 +874,7 @@ function renderDailyStep4Speaking(rec: DailyRecord): string {
             .map((kw, idx) => {
               const isCk = Boolean(checkedMap[String(idx)]);
               return `
-              <button type="button" onclick="toggleDailySpeakKeyword(${idx})" aria-pressed="${isCk}" class="eb-btn-touch inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${isCk ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-400 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}">
+              <button type="button" onclick="toggleDailySpeakKeyword(${idx})" aria-pressed="${isCk}" class="eb-chip eb-btn-touch px-3 py-1.5 text-xs font-semibold border transition ${isCk ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-400 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}">
                 <span aria-hidden="true">${isCk ? '✅' : '○'}</span><span>${escapeHtml(kw)}</span>
               </button>
             `;

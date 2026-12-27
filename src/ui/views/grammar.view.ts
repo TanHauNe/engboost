@@ -79,8 +79,8 @@ export function renderGrammarSection(): void {
               <div>
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Lỗi #${i + 1}</span>
-                    ${isUserAdded ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">✨ Mới thêm</span>' : ''}
+                    <span class="eb-badge eb-badge-sm eb-badge-neutral">Lỗi #${i + 1}</span>
+                    ${isUserAdded ? '<span class="eb-badge eb-badge-sm eb-badge-brand">✨ Mới thêm</span>' : ''}
                   </div>
                   <div class="flex items-center gap-1.5">
                     <button type="button" onclick="speakText('${escapeAttr(m.right)}')" class="eb-btn-touch inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition">🔊 Nghe câu đúng</button>
@@ -142,7 +142,7 @@ export function renderGrammarSection(): void {
               <div>
                 <div class="flex items-start justify-between gap-2 mb-1.5">
                   <div class="min-w-0">
-                    ${isUserAdded ? `<div class="flex flex-wrap items-center gap-1.5 mb-1"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">✨ Mới thêm</span>${g.tag ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(g.tag)}</span>` : ''}</div>` : ''}
+                    ${isUserAdded ? `<div class="flex flex-wrap items-center gap-1.5 mb-1.5"><span class="eb-badge eb-badge-sm eb-badge-brand">✨ Mới thêm</span>${g.tag ? `<span class="eb-badge eb-badge-sm eb-badge-neutral">${escapeHtml(g.tag)}</span>` : ''}</div>` : ''}
                     <h3 class="text-base font-extrabold eb-break-safe">${escapeHtml(g.title)}</h3>
                   </div>
                   ${isCustom && g.id ? `<button type="button" onclick="deleteCustomGrammar('${escapeAttr(g.id)}')" class="w-9 h-9 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950 text-slate-400 hover:text-rose-600 flex items-center justify-center text-xs transition shrink-0" aria-label="Xóa mục ngữ pháp này" title="Xóa">🗑️</button>` : ''}

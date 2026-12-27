@@ -269,11 +269,15 @@ function renderGeminiPreview(): void {
           (v, i) => `
         <label class="flex items-start gap-2.5 text-xs cursor-pointer p-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60">
           <input type="checkbox" ${v.selected ? 'checked' : ''} onchange="toggleGeminiItem('vocab', ${i})" class="mt-0.5 rounded accent-indigo-600" />
-          <div class="flex-1 min-w-0 eb-break-safe">
-            <span class="font-bold">${escapeHtml(v.term)}</span>
-            <span class="text-slate-500 dark:text-slate-400"> — ${escapeHtml(v.meaning)}</span>
-            <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(v.category)}</span>
-            ${v.isDup ? '<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">Trùng (tự bỏ qua)</span>' : ''}
+          <div class="flex-1 min-w-0 eb-break-safe space-y-1">
+            <div>
+              <span class="font-bold">${escapeHtml(v.term)}</span>
+              <span class="text-slate-500 dark:text-slate-400"> — ${escapeHtml(v.meaning)}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="eb-badge eb-badge-sm eb-badge-neutral">${escapeHtml(v.category)}</span>
+              ${v.isDup ? '<span class="eb-badge eb-badge-sm eb-badge-warning">Trùng (tự bỏ qua)</span>' : ''}
+            </div>
           </div>
         </label>
       `
@@ -290,10 +294,10 @@ function renderGeminiPreview(): void {
           (g, i) => `
         <label class="flex items-start gap-2.5 text-xs cursor-pointer p-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60">
           <input type="checkbox" ${g.selected ? 'checked' : ''} onchange="toggleGeminiItem('grammar', ${i})" class="mt-0.5 rounded accent-emerald-600" />
-          <div class="flex-1 min-w-0 eb-break-safe">
-            <span class="font-bold">${escapeHtml(g.title)}</span>
+          <div class="flex-1 min-w-0 eb-break-safe space-y-1">
+            <div class="font-bold">${escapeHtml(g.title)}</div>
             ${g.desc ? `<div class="text-slate-500 dark:text-slate-400">${escapeHtml(g.desc)}</div>` : ''}
-            ${g.isDup ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">Trùng (tự bỏ qua)</span>' : ''}
+            ${g.isDup ? '<div><span class="eb-badge eb-badge-sm eb-badge-warning">Trùng (tự bỏ qua)</span></div>' : ''}
           </div>
         </label>
       `
@@ -310,9 +314,11 @@ function renderGeminiPreview(): void {
           (m, i) => `
         <label class="flex items-start gap-2.5 text-xs cursor-pointer p-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60">
           <input type="checkbox" ${m.selected ? 'checked' : ''} onchange="toggleGeminiItem('mistakes', ${i})" class="mt-0.5 rounded accent-rose-600" />
-          <div class="flex-1 min-w-0 eb-break-safe">
-            <span class="line-through text-rose-600 dark:text-rose-400">${escapeHtml(m.wrong)}</span> → <span class="font-bold text-emerald-700 dark:text-emerald-300">${escapeHtml(m.right)}</span>
-            ${m.isDup ? '<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">Trùng (tự bỏ qua)</span>' : ''}
+          <div class="flex-1 min-w-0 eb-break-safe space-y-1">
+            <div>
+              <span class="line-through text-rose-600 dark:text-rose-400">${escapeHtml(m.wrong)}</span> → <span class="font-bold text-emerald-700 dark:text-emerald-300">${escapeHtml(m.right)}</span>
+            </div>
+            ${m.isDup ? '<div><span class="eb-badge eb-badge-sm eb-badge-warning">Trùng (tự bỏ qua)</span></div>' : ''}
           </div>
         </label>
       `

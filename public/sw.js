@@ -1,4 +1,4 @@
-const CACHE_NAME = 'engboost-shell-v7';
+const CACHE_NAME = 'engboost-shell-v8';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 
 const NETWORK_ONLY_HOSTS = [

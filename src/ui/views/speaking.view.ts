@@ -49,9 +49,9 @@ export function renderSpeakingSection(): void {
       <article class="eb-card border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
           <div class="min-w-0">
-            <div class="flex items-center gap-2 mb-1">
-              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${escapeHtml(card.tag)}</span>
-              <span class="text-xs text-slate-400 font-semibold">#${idx + 1}</span>
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="eb-badge eb-badge-brand">${escapeHtml(card.tag)}</span>
+              <span class="eb-badge eb-badge-sm eb-badge-neutral">#${idx + 1}</span>
             </div>
             <h3 class="text-base sm:text-lg font-extrabold leading-snug eb-break-safe">${escapeHtml(card.en)}</h3>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(card.vi)}</p>
@@ -81,7 +81,7 @@ export function renderSpeakingSection(): void {
                 const key = `${card.id}_${kIdx}`;
                 const checked = Boolean(speakingChecked[key]);
                 return `
-                <button type="button" id="sp-kw-${key}" onclick="toggleSpeakingKeyword('${escapeAttr(key)}')" aria-pressed="${checked}" class="eb-btn-touch inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${checked ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-400 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}">
+                <button type="button" id="sp-kw-${key}" onclick="toggleSpeakingKeyword('${escapeAttr(key)}')" aria-pressed="${checked}" class="eb-chip eb-btn-touch px-3 py-1.5 text-xs font-semibold border transition ${checked ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-400 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}">
                   <span class="kw-icon" aria-hidden="true">${checked ? '✅' : '○'}</span><span>${escapeHtml(kw)}</span>
                 </button>
               `;
@@ -113,7 +113,7 @@ export function toggleSpeakingKeyword(key: string): void {
   const btn = document.getElementById(`sp-kw-${key}`);
   if (!btn) return;
   btn.setAttribute('aria-pressed', String(next));
-  btn.className = `eb-btn-touch inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${next ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-400 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}`;
+  btn.className = `eb-chip eb-btn-touch px-3 py-1.5 text-xs font-semibold border transition ${next ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-400 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}`;
   const iconEl = btn.querySelector('.kw-icon');
   if (iconEl) iconEl.textContent = next ? '✅' : '○';
 }

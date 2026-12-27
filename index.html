@@ -116,11 +116,11 @@
         </button>
         <button type="button" role="tab" aria-selected="false" aria-controls="tab-daily" onclick="switchMainTab('daily')" data-tab="daily" class="main-tab-btn eb-btn-touch shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
           <span aria-hidden="true">🔥</span><span>Kỷ luật hôm nay</span>
-          <span id="nav-daily-badge" class="text-[11px] px-1.5 py-0.5 rounded-md bg-amber-400/25 text-amber-700 dark:text-amber-300 font-bold">0/4</span>
+          <span id="nav-daily-badge" class="eb-badge eb-badge-sm eb-badge-warning">0/4</span>
         </button>
         <button type="button" role="tab" aria-selected="false" aria-controls="tab-vocab" onclick="switchMainTab('vocab')" data-tab="vocab" class="main-tab-btn eb-btn-touch shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
           <span aria-hidden="true">📚</span><span>Từ vựng</span>
-          <span id="nav-vocab-count" class="text-[11px] px-1.5 py-0.5 rounded-md bg-white/20">132</span>
+          <span id="nav-vocab-count" class="eb-badge eb-badge-sm eb-badge-neutral">132</span>
         </button>
         <button type="button" role="tab" aria-selected="false" aria-controls="tab-grammar" onclick="switchMainTab('grammar')" data-tab="grammar" class="main-tab-btn eb-btn-touch shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
           <span aria-hidden="true">🛠️</span><span>Ngữ pháp &amp; Sửa lỗi</span>
@@ -144,7 +144,7 @@
       <div class="rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-600 text-white p-5 sm:p-7 shadow-md">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div class="min-w-0">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold mb-2.5">
+            <div class="eb-badge eb-badge-glass mb-2.5">
               <span>🔥 Chuỗi học tập:</span>
               <span id="dash-streak">0 ngày kỷ luật</span>
             </div>
@@ -300,11 +300,11 @@
           <div role="button" tabindex="0" aria-label="Thẻ Flashcard 3D, nhấn để lật xem nghĩa" class="perspective-1000 w-full h-[360px] sm:h-[340px] cursor-pointer select-text rounded-3xl" onclick="flipFlashcard()" onkeydown="if(event.key==='Enter'){event.preventDefault();flipFlashcard();}">
             <div id="fc-inner" class="relative w-full h-full transform-style-3d">
               <div class="absolute inset-0 backface-hidden bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-md p-5 sm:p-8 flex flex-col justify-between">
-                <div class="flex items-center justify-between gap-2">
-                  <span id="fc-category-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">City Life</span>
-                  <div class="flex items-center gap-2">
-                    <span id="fc-status-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-semibold"></span>
-                    <button type="button" onclick="event.stopPropagation(); speakCurrentCard('term')" class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-lg transition" aria-label="Nghe phát âm từ hiện tại" title="Nghe phát âm">🔊</button>
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                  <span id="fc-category-badge" class="eb-badge eb-badge-brand max-w-[65%]">City Life</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="fc-status-badge" class="hidden eb-badge"></span>
+                    <button type="button" onclick="event.stopPropagation(); speakCurrentCard('term')" class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-lg transition shrink-0" aria-label="Nghe phát âm từ hiện tại" title="Nghe phát âm">🔊</button>
                   </div>
                 </div>
 
@@ -389,27 +389,27 @@
     <section id="tab-quiz" role="tabpanel" class="tab-panel hidden animate-fade-in">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
         <button type="button" onclick="setQuizMode('spotFix')" data-qmode="spotFix" class="quiz-mode-btn text-left p-4 rounded-2xl border transition">
-          <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
             <span class="text-lg" aria-hidden="true">🎯</span>
-            <span id="best-spotFix" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Chưa làm</span>
+            <span id="best-spotFix" class="eb-badge eb-badge-sm eb-badge-neutral">Chưa làm</span>
           </div>
           <div class="font-bold text-sm">Sửa lỗi thực chiến</div>
           <div id="quiz-spotfix-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">16 câu trắc nghiệm lỗi Việt–Anh</div>
         </button>
 
         <button type="button" onclick="setQuizMode('gapFill')" data-qmode="gapFill" class="quiz-mode-btn text-left p-4 rounded-2xl border transition">
-          <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
             <span class="text-lg" aria-hidden="true">✍️</span>
-            <span id="best-gapFill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Chưa làm</span>
+            <span id="best-gapFill" class="eb-badge eb-badge-sm eb-badge-neutral">Chưa làm</span>
           </div>
           <div class="font-bold text-sm">Điền từ vào ngữ cảnh</div>
           <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">20 câu (Christina &amp; Manosh + thực tế)</div>
         </button>
 
         <button type="button" onclick="setQuizMode('reflex')" data-qmode="reflex" class="quiz-mode-btn text-left p-4 rounded-2xl border transition">
-          <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
             <span class="text-lg" aria-hidden="true">⚡</span>
-            <span id="best-reflex" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Chưa làm</span>
+            <span id="best-reflex" class="eb-badge eb-badge-sm eb-badge-neutral">Chưa làm</span>
           </div>
           <div class="font-bold text-sm">Phản xạ Từ vựng Nhanh</div>
           <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">10 câu ngẫu nhiên (Anh↔Việt / Nghe 🔊)</div>
@@ -654,7 +654,7 @@
     <div class="eb-modal-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-5 sm:p-6 animate-fade-in max-h-[92vh] overflow-y-auto space-y-5">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold mb-1">
+          <div class="eb-badge eb-badge-brand mb-1.5">
             <span>✨ Smart Import</span>
           </div>
           <h3 id="gemini-modal-title" class="text-base sm:text-lg font-extrabold">Nhập nhanh từ Gemini (1 Câu Lệnh → 1 Lần Dán)</h3>

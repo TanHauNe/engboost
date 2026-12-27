@@ -87,8 +87,8 @@ export function renderVocabSection(): void {
       .map((cat) => {
         const active = cat === vocabCategory;
         const cls = active
-          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white shadow-xs transition'
-          : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition';
+          ? 'eb-chip px-3 py-1.5 text-xs font-semibold bg-indigo-600 text-white shadow-xs transition'
+          : 'eb-chip px-3 py-1.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition';
         return `<button type="button" onclick="setVocabCategory('${escapeAttr(cat)}')" aria-pressed="${active}" class="${cls}">${escapeHtml(cat)}</button>`;
       })
       .join('');
@@ -188,10 +188,10 @@ export function renderFlashcard(): void {
   if (stBadge) {
     if (st === 'mastered') {
       stBadge.textContent = '✓ Đã thuộc';
-      stBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300';
+      stBadge.className = 'eb-badge eb-badge-success';
     } else if (st === 'review') {
       stBadge.textContent = '📌 Cần ôn';
-      stBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300';
+      stBadge.className = 'eb-badge eb-badge-warning';
     } else {
       stBadge.className = 'hidden';
     }
@@ -276,9 +276,9 @@ function renderVocabList(): void {
           <div>
             <div class="flex items-start justify-between gap-2 mb-2">
               <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
-                  <span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(item.category)}</span>
-                  ${isCustom ? '<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">✨ Mới thêm</span>' : ''}
+                <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                  <span class="eb-badge eb-badge-sm eb-badge-neutral">${escapeHtml(item.category)}</span>
+                  ${isCustom ? '<span class="eb-badge eb-badge-sm eb-badge-brand">✨ Mới thêm</span>' : ''}
                 </div>
                 <h3 class="text-base font-extrabold leading-snug eb-break-safe">${escapeHtml(item.term)}</h3>
                 <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

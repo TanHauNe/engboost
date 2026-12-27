@@ -32,7 +32,7 @@ export function renderDashboardDailyWidget(): void {
   )
     .map(
       (s) => `
-      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold ${rec.steps[s.k] ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+      <span class="eb-badge ${rec.steps[s.k] ? 'eb-badge-success' : 'eb-badge-neutral'}">
         <span aria-hidden="true">${rec.steps[s.k] ? '✅' : '○'}</span><span>${s.label}</span>
       </span>
     `
@@ -60,7 +60,7 @@ export function renderDashboardDailyWidget(): void {
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="space-y-2.5 flex-1 min-w-0">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${rec.completed ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'}">
+            <span class="eb-badge ${rec.completed ? 'eb-badge-solid-success' : 'eb-badge-solid-warning'}">
               ${rec.completed ? '🏆 ĐÃ HOÀN THÀNH HÔM NAY' : `⚠️ CHƯA XONG BÀI KỶ LUẬT (Còn ~${hoursLeft}h)`}
             </span>
             <span class="text-xs font-bold text-slate-600 dark:text-slate-300">

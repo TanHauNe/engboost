@@ -131,6 +131,129 @@ article,
   min-width: 0;
 }
 
+/* ==========================================================================
+   Unified Badge & Chip Design System (No awkward line wraps, crisp borders)
+   ========================================================================== */
+.eb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.7rem;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 0.32rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  vertical-align: middle;
+}
+
+.eb-badge > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eb-badge-sm {
+  font-size: 0.675rem;
+  padding: 0.22rem 0.5rem;
+}
+
+.eb-badge-neutral {
+  background-color: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+.dark .eb-badge-neutral {
+  background-color: rgba(30, 41, 59, 0.9);
+  border-color: rgba(71, 85, 105, 0.55);
+  color: #cbd5e1;
+}
+
+.eb-badge-brand {
+  background-color: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4338ca;
+}
+.dark .eb-badge-brand {
+  background-color: rgba(49, 46, 129, 0.45);
+  border-color: rgba(99, 102, 241, 0.45);
+  color: #c7d2fe;
+}
+
+.eb-badge-success {
+  background-color: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+.dark .eb-badge-success {
+  background-color: rgba(6, 78, 59, 0.45);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+
+.eb-badge-warning {
+  background-color: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+.dark .eb-badge-warning {
+  background-color: rgba(120, 53, 15, 0.45);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fcd34d;
+}
+
+.eb-badge-danger {
+  background-color: #fff1f2;
+  border-color: #fecdd3;
+  color: #be123c;
+}
+.dark .eb-badge-danger {
+  background-color: rgba(136, 19, 55, 0.45);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fda4af;
+}
+
+.eb-badge-solid-success {
+  background-color: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.eb-badge-solid-warning {
+  background-color: #f59e0b;
+  border-color: #f59e0b;
+  color: #ffffff;
+}
+
+.eb-badge-glass {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  backdrop-filter: blur(4px);
+}
+
+.eb-badge-glass-amber {
+  background-color: rgba(251, 191, 36, 0.18);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+}
+
+.eb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 100%;
+  border-radius: 9999px;
+}
+
 /* 3D Flashcard Flip */
 .perspective-1000 {
   perspective: 1000px;
