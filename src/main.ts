@@ -18,7 +18,7 @@ import {
   toggleCloudTokenVisibility,
   updateCloudModalUI
 } from './services/gist-sync.service';
-import { speakText as speakRaw } from './services/speech.service';
+import { initSpeechVoices, speakText as speakRaw } from './services/speech.service';
 import { appStore, type MainTab } from './store/app.store';
 import {
   closeAccountModal,
@@ -185,8 +185,8 @@ function setSpeechRate(rate: number): void {
 }
 
 function speakText(text: string): void {
-  speakRaw(text, appStore.getState().appState.speechRate || 1.0, () => {
-    showToast('Trình duyệt không hỗ trợ phát âm tự động', '⚠️');
+  speakRaw(text, appStore.getState().appState.speechRate || 1.0, (reason) => {
+    showToast(reason, '⚠️', { durationMs: 4200 });
   });
 }
 
@@ -473,9 +473,7 @@ function bootstrap(): void {
     }
   });
 
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.getVoices();
-  }
+  initSpeechVoices();
 
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
     navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW register error:', err));

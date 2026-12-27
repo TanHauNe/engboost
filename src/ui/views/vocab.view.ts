@@ -233,8 +233,8 @@ export function speakCurrentCard(kind: 'term' | 'example'): void {
   const card = filteredVocab[fcIndex];
   if (!card) return;
   const text = kind === 'example' && card.example ? card.example : card.term;
-  speakRaw(text, appStore.getState().appState.speechRate, () => {
-    showToast('Trình duyệt không hỗ trợ phát âm tự động', '⚠️');
+  speakRaw(text, appStore.getState().appState.speechRate, (reason) => {
+    showToast(reason, '⚠️', { durationMs: 4200 });
   });
 }
 

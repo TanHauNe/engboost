@@ -58,8 +58,8 @@ let dailySpeakRunning = false;
 let dailySpeakRemaining = 60;
 
 function speakWithRate(text: string): void {
-  speakRaw(text, appStore.getState().appState.speechRate, () => {
-    showToast('Trình duyệt không hỗ trợ phát âm tự động', '⚠️');
+  speakRaw(text, appStore.getState().appState.speechRate, (reason) => {
+    showToast(reason, '⚠️', { durationMs: 4200 });
   });
 }
 
