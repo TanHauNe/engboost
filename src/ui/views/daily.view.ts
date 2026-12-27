@@ -500,7 +500,7 @@ function renderDailyStep1Vocab(rec: DailyRecord): string {
           .join('')}
       </div>
 
-      <div role="button" tabindex="0" onclick="toggleDailyVocabFlip()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDailyVocabFlip();}" class="cursor-pointer select-none rounded-3xl border-2 ${isCardDone ? 'border-emerald-300 dark:border-emerald-800' : 'border-indigo-200 dark:border-indigo-900'} ${dailyVocabFlipped ? 'bg-gradient-to-br from-indigo-600 to-indigo-700 text-white' : 'bg-slate-50 dark:bg-slate-800/70'} p-5 sm:p-6 min-h-[250px] flex flex-col justify-between transition shadow-sm">
+      <div role="button" tabindex="0" onclick="toggleDailyVocabFlip()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDailyVocabFlip();}" class="cursor-pointer select-text rounded-3xl border-2 ${isCardDone ? 'border-emerald-300 dark:border-emerald-800' : 'border-indigo-200 dark:border-indigo-900'} ${dailyVocabFlipped ? 'bg-gradient-to-br from-indigo-600 to-indigo-700 text-white' : 'bg-slate-50 dark:bg-slate-800/70'} p-5 sm:p-6 min-h-[250px] flex flex-col justify-between transition shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-bold px-2.5 py-1 rounded-full ${dailyVocabFlipped ? 'bg-white/20 text-white' : 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-300'}">Từ ${dailyVocabIdx + 1}/${cards.length} • ${escapeHtml(card.category)}</span>
           <button type="button" onclick="event.stopPropagation(); startDailySessionClock(); speakText('${escapeAttr(dailyVocabFlipped && card.example ? card.example : card.term)}')" class="eb-btn-touch px-3 py-1.5 rounded-xl text-xs font-bold ${dailyVocabFlipped ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300'}" aria-label="${dailyVocabFlipped ? 'Nghe ví dụ' : 'Nghe phát âm từ'}">
@@ -550,6 +550,7 @@ export function selectDailyVocab(idx: number): void {
 }
 
 export function toggleDailyVocabFlip(): void {
+  if (window.getSelection()?.toString().trim()) return;
   dailyVocabFlipped = !dailyVocabFlipped;
   startDailySessionClock();
   renderDailyTab();

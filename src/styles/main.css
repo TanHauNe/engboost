@@ -106,6 +106,18 @@ nav[role='tablist']::-webkit-scrollbar {
   border-radius: var(--eb-radius-lg);
   box-shadow: var(--eb-shadow-card);
   min-width: 0;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+article,
+.eb-card p,
+.eb-card li,
+.eb-card h3,
+.eb-card h4,
+.select-text {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .eb-modal-card {

@@ -202,6 +202,7 @@ export function renderFlashcard(): void {
 }
 
 export function flipFlashcard(): void {
+  if (window.getSelection()?.toString().trim()) return;
   fcFlipped = !fcFlipped;
   const inner = document.getElementById('fc-inner');
   if (inner) inner.classList.toggle('rotate-y-180', fcFlipped);
