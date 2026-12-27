@@ -1,0 +1,30 @@
+{
+  "name": "engboost",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "EngBoost — Ứng dụng học tiếng Anh giao tiếp thực chiến đa thiết bị (PWA + Firebase Auth/Firestore + GitHub Gist Sync)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "firebase": "^11.1.0",
+    "lucide": "^0.469.0",
+    "zod": "^3.24.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.2",
+    "vite": "^6.0.6",
+    "vitest": "^2.1.8"
+  }
+}

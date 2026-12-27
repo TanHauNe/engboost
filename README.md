@@ -1,76 +1,50 @@
-# EngBoost — Học Tiếng Anh Giao Tiếp Thực Chiến (PWA + Cloud Sync)
+# EngBoost — Học Tiếng Anh Giao Tiếp Thực Chiến (PWA + Firebase Auth/Firestore)
 
-Ứng dụng web học tiếng Anh đa thiết bị (Laptop + Điện thoại), cài được ra màn hình chính như app thật (PWA) và **tự động đồng bộ dữ liệu qua GitHub Secret Gist** mà không cần dựng backend.
+Ứng dụng học tiếng Anh đa thiết bị (Laptop + Điện thoại), cài được ra màn hình chính như app thật (PWA), hỗ trợ **Đăng nhập & Tách dữ liệu riêng theo từng tài khoản** qua **Firebase Auth + Cloud Firestore** (kèm tự động nhập dữ liệu cũ từ `localStorage` ở lần đăng nhập đầu tiên).
 
 ---
 
-## 1. Cấu trúc mã nguồn
-
-```text
-├── index.html             # Entry PWA (semantic HTML + a11y)
-├── engboost.html          # Đồng bộ với index.html (chạy trực tiếp hoặc qua server)
-├── manifest.json          # Cấu hình PWA (standalone, theme, icon SVG)
-├── sw.js                  # Service Worker (cache app shell, network-only cho GitHub API)
-├── css/
-│   └── styles.css         # Design tokens, responsive grids, 3D flashcard, focus-visible
-├── js/
-│   ├── utils.js           # Helper thuần: escapeHtml/Attr, ngày local, so sánh điểm, parse JSON
-│   ├── data.js            # Kho 132 từ vựng, 16 lỗi Việt–Anh, 6 ngữ pháp, 10 chủ đề nói
-│   ├── state.js           # Schema validation/sanitize, smart merge, streak, ICS & CSV builder
-│   ├── speech.js          # Web Speech API + AudioContext singleton (không leak)
-│   ├── ui.js              # Toast (kèm nút Thử lại), Modal manager (Escape, backdrop, focus)
-│   ├── cloud-sync.js      # GitHub Secret Gist sync (debounce 5s, dirty flag, rate-limit cooldown)
-│   ├── modals.js          # Quản lý từ vựng, Smart Import Gemini, Sao lưu/Khôi phục JSON
-│   ├── app.js             # Router tab, theme, counters, khởi tạo ứng dụng
-│   └── views/             # 6 màn hình tách biệt (dashboard, daily, vocab, grammar, practice, speaking)
-└── tests/
-    └── core.test.mjs      # Unit test tự động (Node.js built-in test runner, không cần npm install)
-```
+## 1. Công nghệ & Thư viện cốt lõi
+- **Vite + TypeScript (`strict: true`)**: Build gọn nhẹ, kiểm tra kiểu chặt chẽ.
+- **Firebase (Auth + Firestore)**: Đăng nhập Email/Password + Google Sign-In, lưu dữ liệu tách biệt theo `users/{uid}/appData/state` kèm real-time sync đa thiết bị.
+- **Zod**: Validate form (Đăng nhập/Đăng ký/Thêm từ) và kiểm duyệt schema dữ liệu từ Firestore/Backup/Gemini.
+- **Zustand (`zustand/vanilla`)**: Quản lý global state tập trung (`authUser`, `appState`, `syncStatus`, `currentTab`).
+- **Lucide**: Bộ icon SVG sắc nét, đồng bộ.
 
 ---
 
 ## 2. Chạy thử & Kiểm thử (Local)
 
 ```bash
-# Chạy unit test & kiểm tra cú pháp (yêu cầu Node.js >= 18)
-node --test tests/core.test.mjs
+# 1. Cài đặt dependencies
+npm install
 
-# Khởi chạy web server cục bộ
-python -m http.server 8080
-# hoặc: npx serve .
+# 2. Tạo file cấu hình môi trường từ mẫu
+cp .env.example .env
+# (Mở .env và điền 6 biến VITE_FIREBASE_* từ Firebase Console)
+
+# 3. Chạy ứng dụng ở chế độ dev
+npm run dev
+
+# 4. Kiểm tra chất lượng code & build production
+npm run typecheck
+npm run lint
+npm test
+npm run build
 ```
-Sau đó mở trình duyệt truy cập `http://localhost:8080/index.html`.
 
 ---
 
-## 3. Deploy lên GitHub Pages hoặc Vercel trong 1 phút
-
-### Cách A: GitHub Pages (Miễn phí)
-1. Push toàn bộ thư mục lên nhánh `main` của repository GitHub.
-2. Vào **Settings** → **Pages** → **Deploy from a branch** → nhánh `main` (`/ (root)`) → **Save**.
-3. Truy cập `https://<username>.github.io/<repo-name>/`.
-
-### Cách B: Vercel (Miễn phí)
-1. Kết nối repo GitHub tại [vercel.com](https://vercel.com).
-2. Chọn thư mục dự án → **Deploy** (không cần build command).
+## 3. Cấu hình nhanh Firebase Console (3 phút)
+1. Vào [console.firebase.google.com](https://console.firebase.google.com) → tạo Project mới → thêm Web App (`</>`) → copy 6 giá trị vào `.env` (xem chú thích trong `.env.example`).
+2. Vào **Authentication → Sign-in method** → bật **Email/Password** và **Google**.
+3. Vào **Authentication → Settings → Authorized domains** → thêm tên miền deploy (ví dụ `tanhaune.github.io`, `localhost` đã có sẵn).
+4. Vào **Firestore Database → Create database** → tab **Rules** → dán nội dung file [`firestore.rules`](./firestore.rules) và nhấn **Publish** để chặn tuyệt đối truy cập chéo giữa các tài khoản.
 
 ---
 
-## 4. Tạo GitHub Token & Đồng bộ Laptop ↔ Điện thoại
-1. Trên GitHub, vào **Settings** → **Developer settings** → **Personal access tokens** → **Tokens (classic)** → **Generate new token (classic)**.
-2. Đặt tên tùy ý (ví dụ `EngBoost Sync`), **chỉ tick duy nhất quyền `gist`**, rồi nhấn **Generate token** và copy mã token.
-3. **Trên Laptop:**
-   - Mở EngBoost → nhấn nút **☁️ Cloud Sync** trên thanh tiêu đề.
-   - Dán Token vào ô **GitHub Personal Access Token**, **để trống ô Gist ID**.
-   - Nhấn **🔍 Kiểm tra Token & Quyền gist** (tùy chọn) rồi nhấn **🔗 Kết nối & Đồng bộ ngay**. App sẽ tự tạo 1 Secret Gist tên `engboost_sync_data.json` và hiển thị **Gist ID**.
-   - Nhấn **📋 Copy** để sao chép Gist ID.
-4. **Trên Điện thoại:**
-   - Mở cùng đường dẫn web EngBoost → nhấn **☁️ Cloud Sync**.
-   - Dán **Token** và **Gist ID** vừa copy → nhấn **🔗 Kết nối & Đồng bộ ngay**.
-   - Từ giờ mọi thay đổi sẽ tự đẩy lên sau 5 giây (đồng hồ học tự đồng bộ mỗi 60 giây hoặc khi tạm dừng/ẩn app) và tự kéo + gộp thông minh khi mở trên thiết bị khác.
-
----
-
-## 5. Cài đặt lên màn hình chính (PWA)
-- **iPhone / iPad (Safari):** Mở trang web → nhấn nút **Chia sẻ (Share)** → chọn **Thêm vào MH chính (Add to Home Screen)** → **Thêm**.
-- **Android (Chrome):** Mở trang web → nhấn menu **⋮** → chọn **Cài đặt ứng dụng (Install app)** hoặc **Thêm vào màn hình chính**.
+## 4. Deploy lên GitHub Pages (Tự động qua GitHub Actions)
+- Repository đã tích hợp sẵn [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml).
+- Trên GitHub Repo: vào **Settings → Pages → Source** chọn **GitHub Actions**.
+- Vào **Settings → Secrets and variables → Actions** thêm 6 Repository Secrets trùng tên với `.env.example` (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`).
+- Mỗi lần push lên nhánh `main`, hệ thống tự động chạy `typecheck → lint → test → build` và deploy lên `https://<username>.github.io/<repo>/`.

@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#4f46e5" />
-  <meta name="description" content="EngBoost — Ứng dụng học từ vựng, ngữ pháp giao tiếp thực chiến & luyện nói tiếng Anh đa thiết bị." />
+  <meta name="description" content="EngBoost — Ứng dụng học từ vựng, ngữ pháp giao tiếp thực chiến & luyện nói tiếng Anh đa thiết bị với đồng bộ tài khoản." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="EngBoost" />
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Ctext x='50' y='66' font-size='54' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EE%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Ctext x='50' y='66' font-size='54' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EE%3C/text%3E%3C/svg%3E" />
   <title>EngBoost — Từ vựng &amp; Ngữ pháp Giao tiếp Thực chiến</title>
@@ -28,7 +28,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
 
@@ -45,7 +44,7 @@
   <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-3">
-        <!-- Row 1 on mobile: Brand + quick icon utilities -->
+        <!-- Row 1 on mobile: Brand + quick utilities + Account/Login -->
         <div class="flex items-center justify-between gap-2">
           <!-- Brand -->
           <div class="flex items-center gap-2.5 min-w-0">
@@ -56,18 +55,19 @@
             </div>
           </div>
 
-          <!-- Utility buttons visible on mobile Row 1, hidden on md+ (rendered inside Right Controls) -->
+          <!-- Mobile Row 1 Utilities + Account -->
           <div class="flex md:hidden items-center gap-1.5 shrink-0">
-            <button type="button" onclick="toggleDarkMode()" class="dark-mode-btn-mirror w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-sm transition" aria-label="Chuyển chế độ Sáng hoặc Tối" title="Chuyển chế độ Sáng / Tối">
-              🌙
+            <button type="button" onclick="toggleDarkMode()" class="dark-mode-btn-mirror w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition" aria-label="Chuyển chế độ Sáng hoặc Tối" title="Chuyển chế độ Sáng / Tối">
+              <span data-icon="moon" data-icon-class="w-4 h-4"></span>
             </button>
-            <button type="button" onclick="openBackupModal()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-sm transition" aria-label="Sao lưu và khôi phục dữ liệu JSON" title="Sao lưu / Khôi phục (.json)">
-              <span aria-hidden="true">💾</span>
+            <button type="button" onclick="openBackupModal()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition" aria-label="Sao lưu và khôi phục dữ liệu JSON" title="Sao lưu / Khôi phục (.json)">
+              <span data-icon="save" data-icon-class="w-4 h-4"></span>
             </button>
-            <button type="button" onclick="openCloudSyncModal()" class="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition" aria-label="Cloud Sync qua GitHub Secret Gist" title="Cloud Sync">
+            <button type="button" onclick="openCloudSyncModal()" class="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition" aria-label="Cloud Sync qua GitHub Gist" title="GitHub Gist Sync">
               <span class="cloud-sync-dot-mirror w-2 h-2 rounded-full bg-slate-400 shrink-0" aria-hidden="true"></span>
-              <span aria-hidden="true">☁️</span>
+              <span data-icon="cloud" data-icon-class="w-4 h-4"></span>
             </button>
+            <div id="header-auth-mobile"></div>
           </div>
         </div>
 
@@ -75,34 +75,36 @@
         <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2">
           <!-- Speech Speed Selector -->
           <div class="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 sm:p-1 rounded-xl text-[11px] sm:text-xs font-semibold shrink-0" role="group" aria-label="Tốc độ đọc tiếng Anh" title="Tốc độ đọc tiếng Anh">
-            <span class="px-1.5 text-slate-500 dark:text-slate-400 hidden sm:inline" aria-hidden="true">🔊</span>
+            <span class="px-1.5 text-slate-500 dark:text-slate-400 hidden sm:inline-flex items-center" data-icon="volume2" data-icon-class="w-3.5 h-3.5"></span>
             <button type="button" id="speed-08" onclick="setSpeechRate(0.8)" class="px-2 py-1 rounded-lg transition">0.8x</button>
             <button type="button" id="speed-10" onclick="setSpeechRate(1.0)" class="px-2 py-1 rounded-lg transition">1.0x</button>
           </div>
 
           <!-- Desktop-only utility buttons -->
-          <button type="button" onclick="toggleDarkMode()" id="dark-mode-btn" class="hidden md:flex w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 items-center justify-center text-base transition shrink-0" aria-label="Chuyển chế độ Sáng hoặc Tối" title="Chuyển chế độ Sáng / Tối">
-            🌙
+          <button type="button" onclick="toggleDarkMode()" id="dark-mode-btn" class="hidden md:flex w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 items-center justify-center transition shrink-0" aria-label="Chuyển chế độ Sáng hoặc Tối" title="Chuyển chế độ Sáng / Tối">
+            <span data-icon="moon" data-icon-class="w-4 h-4"></span>
           </button>
 
           <button type="button" onclick="openBackupModal()" class="hidden md:inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition shrink-0" aria-label="Sao lưu và khôi phục dữ liệu JSON" title="Sao lưu / Khôi phục toàn bộ dữ liệu (.json)">
-            <span aria-hidden="true">💾</span><span class="hidden lg:inline">Sao lưu</span>
+            <span data-icon="save" data-icon-class="w-4 h-4"></span><span class="hidden xl:inline">Sao lưu</span>
           </button>
 
-          <button type="button" id="cloud-sync-header-btn" onclick="openCloudSyncModal()" class="hidden md:inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition shrink-0" aria-label="Cloud Sync qua GitHub Secret Gist" title="Đồng bộ đám mây qua GitHub Secret Gist">
+          <button type="button" id="cloud-sync-header-btn" onclick="openCloudSyncModal()" class="hidden md:inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition shrink-0" aria-label="Cloud Sync qua GitHub Gist" title="Đồng bộ GitHub Secret Gist">
             <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0" aria-hidden="true"></span>
-            <span aria-hidden="true">☁️</span><span class="hidden lg:inline">Cloud Sync</span>
+            <span data-icon="cloud" data-icon-class="w-4 h-4"></span><span class="hidden xl:inline">Gist Sync</span>
           </button>
 
-          <!-- Primary CTA buttons -->
+          <!-- Primary CTA buttons + Desktop Account -->
           <div class="flex items-center gap-1.5 sm:gap-2">
-            <button type="button" onclick="openGeminiModal()" class="inline-flex items-center gap-1 px-3 sm:px-3.5 h-9 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-xs font-bold shadow-sm transition active:scale-95 shrink-0">
-              <span aria-hidden="true">✨</span><span class="sm:hidden">Gemini</span><span class="hidden sm:inline">Nhập từ Gemini</span>
+            <button type="button" onclick="openGeminiModal()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 h-9 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-xs font-bold shadow-sm transition active:scale-95 shrink-0">
+              <span data-icon="sparkles" data-icon-class="w-3.5 h-3.5"></span><span class="sm:hidden">Gemini</span><span class="hidden sm:inline">Nhập từ Gemini</span>
             </button>
 
             <button type="button" onclick="openImportModal('single')" class="inline-flex items-center gap-1 px-3 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition active:scale-95 shrink-0">
-              <span>+ Thêm từ</span>
+              <span data-icon="plus" data-icon-class="w-3.5 h-3.5"></span><span>Thêm từ</span>
             </button>
+
+            <div id="header-auth-desktop" class="hidden md:block"></div>
           </div>
         </div>
       </div>
@@ -146,7 +148,7 @@
               <span>🔥 Chuỗi học tập:</span>
               <span id="dash-streak">0 ngày kỷ luật</span>
             </div>
-            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Chào bạn! Sẵn sàng luyện giao tiếp hôm nay chưa?</h2>
+            <h2 id="dash-greeting" class="text-xl sm:text-2xl font-extrabold tracking-tight">Chào bạn! Sẵn sàng luyện giao tiếp hôm nay chưa?</h2>
             <p class="text-xs sm:text-sm text-indigo-100 mt-1.5 max-w-2xl leading-relaxed">
               Toàn bộ từ vựng và ngữ pháp ở đây đều đã được lọc gọn, tự nhiên, dùng ngay cho đời sống tại Đà Nẵng và môi trường làm việc IT.
             </p>
@@ -241,17 +243,15 @@
       </div>
     </section>
 
-    <!-- ==================== TAB DAILY: CHƯƠNG TRÌNH KỶ LUẬT 10-15 PHÚT ==================== -->
+    <!-- ==================== TAB DAILY ==================== -->
     <section id="tab-daily" role="tabpanel" class="tab-panel hidden animate-fade-in space-y-5"></section>
 
-    <!-- ==================== TAB 2: TỪ VỰNG (132+ TỪ) ==================== -->
+    <!-- ==================== TAB 2: TỪ VỰNG ==================== -->
     <section id="tab-vocab" role="tabpanel" class="tab-panel hidden animate-fade-in">
-      <!-- Controls -->
       <div class="eb-card border border-slate-200/80 dark:border-slate-800 p-4 mb-5 space-y-3.5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <!-- Live Search -->
           <div class="relative flex-1 max-w-md">
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm" aria-hidden="true">🔍</span>
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-4 h-4"></span>
             <input
               id="vocab-search"
               type="search"
@@ -262,7 +262,6 @@
             />
           </div>
 
-          <!-- Status Filter & View Switcher -->
           <div class="flex flex-wrap items-center gap-2">
             <select id="vocab-status-filter" aria-label="Lọc từ vựng theo trạng thái" onchange="onVocabFilterChange()" class="eb-btn-touch px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
               <option value="all">Trạng thái: Tất cả</option>
@@ -284,7 +283,6 @@
           </div>
         </div>
 
-        <!-- Category Pills -->
         <div id="vocab-categories" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
 
@@ -301,7 +299,6 @@
 
           <div role="button" tabindex="0" aria-label="Thẻ Flashcard 3D, nhấn để lật xem nghĩa" class="perspective-1000 w-full h-[360px] sm:h-[340px] cursor-pointer select-none rounded-3xl" onclick="flipFlashcard()" onkeydown="if(event.key==='Enter'){event.preventDefault();flipFlashcard();}">
             <div id="fc-inner" class="relative w-full h-full transform-style-3d">
-              <!-- Front -->
               <div class="absolute inset-0 backface-hidden bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-md p-5 sm:p-8 flex flex-col justify-between">
                 <div class="flex items-center justify-between gap-2">
                   <span id="fc-category-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">City Life</span>
@@ -322,7 +319,6 @@
                 <div class="text-center text-xs text-slate-400 font-medium">Nhấn vào thẻ hoặc bấm Space để lật xem nghĩa ↻</div>
               </div>
 
-              <!-- Back -->
               <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-3xl shadow-md p-5 sm:p-8 flex flex-col justify-between overflow-y-auto">
                 <div class="flex items-center justify-between gap-2">
                   <span id="fc-term-back" class="text-sm font-bold text-indigo-100 eb-break-safe">commute</span>
@@ -348,7 +344,6 @@
             </div>
           </div>
 
-          <!-- Flashcard Controls -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
             <button type="button" onclick="prevFlashcard()" class="eb-btn-touch px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition">← Trước</button>
             <button type="button" onclick="setCardStatusCurrent('review')" class="eb-btn-touch px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 text-xs sm:text-sm font-semibold transition">📌 Cần ôn (1)</button>
@@ -358,10 +353,8 @@
         </div>
       </div>
 
-      <!-- List View -->
       <div id="vocab-list-view" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
-      <!-- Empty State -->
       <div id="vocab-empty" class="hidden text-center py-12 px-4 eb-card border border-slate-200 dark:border-slate-800 space-y-3">
         <div class="text-4xl" aria-hidden="true">🔎</div>
         <p class="font-bold">Không tìm thấy từ vựng phù hợp</p>
@@ -437,22 +430,146 @@
     </section>
   </main>
 
-  <!-- Modal: Add Single Word / Bulk Import / Export -->
+  <!-- ==================== MODAL: AUTH (ĐĂNG NHẬP / ĐĂNG KÝ / QUÊN MẬT KHẨU) ==================== -->
+  <div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+    <div class="eb-modal-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 sm:p-6 animate-fade-in space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">E</div>
+          <div>
+            <h3 id="auth-modal-title" class="text-base font-extrabold">Tài khoản EngBoost</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Đồng bộ tiến độ &amp; tách dữ liệu riêng theo tài khoản</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center" aria-label="Đóng hộp thoại đăng nhập">
+          <span data-icon="x" data-icon-class="w-4 h-4"></span>
+        </button>
+      </div>
+
+      <!-- Notice when Firebase env vars are not configured yet -->
+      <div id="auth-unconfigured-banner" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed space-y-1">
+        <div class="font-bold">⚠️ Chưa cấu hình Firebase (.env)</div>
+        <div>Hãy copy file <code>.env.example</code> thành <code>.env</code> và điền các biến <code>VITE_FIREBASE_*</code> để kích hoạt Đăng nhập &amp; Cloud Firestore. Trong lúc đó bạn vẫn có thể học ở chế độ khách hoặc dùng GitHub Gist Sync.</div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="flex gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">
+        <button type="button" id="auth-tab-login" onclick="switchAuthMode('login')" class="eb-btn-touch flex-1 py-2 rounded-lg font-bold transition">Đăng nhập</button>
+        <button type="button" id="auth-tab-register" onclick="switchAuthMode('register')" class="eb-btn-touch flex-1 py-2 rounded-lg font-semibold transition">Đăng ký mới</button>
+      </div>
+
+      <!-- Error / Info alerts -->
+      <div id="auth-error-box" role="alert" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300 font-medium eb-break-safe"></div>
+      <div id="auth-info-box" role="status" class="hidden p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-700 dark:text-emerald-300 font-medium eb-break-safe"></div>
+
+      <!-- Google Quick Sign-In -->
+      <div id="auth-google-wrap" class="space-y-3">
+        <button type="button" id="auth-google-btn" onclick="handleGoogleSignInClick()" class="eb-btn-touch w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-bold shadow-xs inline-flex items-center justify-center gap-2.5 transition active:scale-[0.99]">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.28a12 12 0 0 0 0 10.8l4-3.1z"/>
+            <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.69 1.28 6.6l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"/>
+          </svg>
+          <span>Tiếp tục với Google</span>
+        </button>
+        <div class="flex items-center gap-3 text-[11px] text-slate-400">
+          <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+          <span>hoặc dùng Email</span>
+          <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+        </div>
+      </div>
+
+      <!-- Panel: Email Login -->
+      <form id="auth-panel-login" onsubmit="handleEmailLoginSubmit(event)" class="space-y-3">
+        <div>
+          <label for="auth-login-email" class="block text-xs font-semibold mb-1">Email</label>
+          <input id="auth-login-email" type="email" required autocomplete="email" placeholder="ban@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="auth-login-password" class="block text-xs font-semibold">Mật khẩu</label>
+            <button type="button" onclick="switchAuthMode('reset')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Quên mật khẩu?</button>
+          </div>
+          <input id="auth-login-password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <button id="auth-login-submit" type="submit" class="eb-btn-touch w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition active:scale-[0.99]">
+          Đăng nhập
+        </button>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center">
+          Dữ liệu học cũ trên máy sẽ tự động gộp vào tài khoản ở lần đăng nhập đầu tiên.
+        </p>
+      </form>
+
+      <!-- Panel: Email Register -->
+      <form id="auth-panel-register" onsubmit="handleEmailRegisterSubmit(event)" class="hidden space-y-3">
+        <div>
+          <label for="auth-reg-name" class="block text-xs font-semibold mb-1">Tên hiển thị</label>
+          <input id="auth-reg-name" type="text" required minlength="2" maxlength="50" autocomplete="name" placeholder="VD: Tấn Hậu" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <div>
+          <label for="auth-reg-email" class="block text-xs font-semibold mb-1">Email</label>
+          <input id="auth-reg-email" type="email" required autocomplete="email" placeholder="ban@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="auth-reg-password" class="block text-xs font-semibold mb-1">Mật khẩu (≥ 6 ký tự)</label>
+            <input id="auth-reg-password" type="password" required minlength="6" autocomplete="new-password" placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          </div>
+          <div>
+            <label for="auth-reg-confirm" class="block text-xs font-semibold mb-1">Nhập lại mật khẩu</label>
+            <input id="auth-reg-confirm" type="password" required minlength="6" autocomplete="new-password" placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          </div>
+        </div>
+        <button id="auth-reg-submit" type="submit" class="eb-btn-touch w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition active:scale-[0.99]">
+          Tạo tài khoản &amp; Đồng bộ ngay
+        </button>
+      </form>
+
+      <!-- Panel: Reset Password -->
+      <form id="auth-panel-reset" onsubmit="handlePasswordResetSubmit(event)" class="hidden space-y-3">
+        <p class="text-xs text-slate-600 dark:text-slate-400">Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu từ Firebase.</p>
+        <div>
+          <label for="auth-reset-email" class="block text-xs font-semibold mb-1">Email</label>
+          <input id="auth-reset-email" type="email" required autocomplete="email" placeholder="ban@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="switchAuthMode('login')" class="eb-btn-touch px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">← Quay lại</button>
+          <button id="auth-reset-submit" type="submit" class="eb-btn-touch flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold">Gửi email khôi phục</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACCOUNT PROFILE & LOGOUT ==================== -->
+  <div id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4">
+    <div class="eb-modal-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 sm:p-6 animate-fade-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="account-modal-title" class="text-base font-extrabold">Tài khoản của bạn</h3>
+        <button type="button" onclick="closeAccountModal()" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center" aria-label="Đóng thông tin tài khoản">
+          <span data-icon="x" data-icon-class="w-4 h-4"></span>
+        </button>
+      </div>
+      <div id="account-modal-body" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / BULK / EXPORT VOCAB ==================== -->
   <div id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4">
     <div class="eb-modal-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-w-lg w-full p-5 sm:p-6 animate-fade-in max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h3 id="import-modal-title" class="text-base font-extrabold">Quản lý Kho Từ Vựng</h3>
-        <button type="button" onclick="closeImportModal()" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center" aria-label="Đóng hộp thoại quản lý từ vựng">✕</button>
+        <button type="button" onclick="closeImportModal()" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center" aria-label="Đóng hộp thoại quản lý từ vựng">
+          <span data-icon="x" data-icon-class="w-4 h-4"></span>
+        </button>
       </div>
 
-      <!-- Modal Sub-tabs -->
       <div class="flex gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-4 text-xs font-semibold">
         <button type="button" id="mtab-single" onclick="switchModalTab('single')" class="eb-btn-touch flex-1 py-2 rounded-lg transition">+ Thêm 1 từ</button>
         <button type="button" id="mtab-bulk" onclick="switchModalTab('bulk')" class="eb-btn-touch flex-1 py-2 rounded-lg transition">📥 Nhập Sheets</button>
         <button type="button" id="mtab-export" onclick="switchModalTab('export')" class="eb-btn-touch flex-1 py-2 rounded-lg transition">📤 Xuất file</button>
       </div>
 
-      <!-- Single Add Form -->
       <form id="modal-panel-single" onsubmit="handleAddSingleWord(event)" class="space-y-3">
         <div>
           <label for="new-term" class="block text-xs font-semibold mb-1">Từ / Cụm từ tiếng Anh *</label>
@@ -497,7 +614,6 @@
         </div>
       </form>
 
-      <!-- Bulk Import Panel -->
       <div id="modal-panel-bulk" class="hidden space-y-3">
         <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-xs text-indigo-800 dark:text-indigo-200 leading-relaxed">
           <strong>Hướng dẫn:</strong> Copy trực tiếp các cột từ <strong>Google Sheets</strong> (phân cách bằng phím <code>Tab</code>) hoặc dùng dấu <code>|</code> theo định dạng mỗi dòng:<br />
@@ -514,7 +630,6 @@
         </div>
       </div>
 
-      <!-- Export Panel -->
       <div id="modal-panel-export" class="hidden space-y-3">
         <p class="text-xs text-slate-600 dark:text-slate-400">Tải toàn bộ kho từ vựng (bao gồm cả từ bạn tự thêm/nhập) về máy để lưu trữ hoặc mở lại bằng Google Sheets.</p>
         <div class="grid grid-cols-2 gap-3">
@@ -533,7 +648,7 @@
     </div>
   </div>
 
-  <!-- Modal: Smart Import từ Gemini -->
+  <!-- ==================== MODAL: SMART IMPORT GEMINI ==================== -->
   <div id="gemini-modal" role="dialog" aria-modal="true" aria-labelledby="gemini-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4">
     <div class="eb-modal-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-5 sm:p-6 animate-fade-in max-h-[92vh] overflow-y-auto space-y-5">
       <div class="flex items-start justify-between gap-3">
@@ -544,10 +659,11 @@
           <h3 id="gemini-modal-title" class="text-base sm:text-lg font-extrabold">Nhập nhanh từ Gemini (1 Câu Lệnh → 1 Lần Dán)</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tự động nạp cùng lúc Từ vựng, Ngữ pháp và Lỗi sai từ cuộc hội thoại học tập của bạn.</p>
         </div>
-        <button type="button" onclick="closeGeminiModal()" class="w-9 h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center shrink-0" aria-label="Đóng hộp thoại nhập từ Gemini">✕</button>
+        <button type="button" onclick="closeGeminiModal()" class="w-9 h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center shrink-0" aria-label="Đóng hộp thoại nhập từ Gemini">
+          <span data-icon="x" data-icon-class="w-4 h-4"></span>
+        </button>
       </div>
 
-      <!-- Step 1: Copy Prompt -->
       <div class="rounded-2xl border border-indigo-200/80 dark:border-indigo-900 bg-indigo-50/50 dark:bg-indigo-950/30 p-4 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs sm:text-sm font-extrabold text-indigo-950 dark:text-indigo-200">Bước 1: Copy câu lệnh mẫu này gửi vào cuối buổi học Gemini</div>
@@ -558,7 +674,6 @@
         <pre id="gemini-prompt-box" class="text-[11px] leading-relaxed bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 rounded-xl p-3 text-slate-700 dark:text-slate-300 whitespace-pre-wrap max-h-36 overflow-y-auto font-mono"></pre>
       </div>
 
-      <!-- Step 2: Paste JSON -->
       <div class="space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <label for="gemini-json-input" class="text-xs sm:text-sm font-extrabold">Bước 2: Dán kết quả từ Gemini vào đây</label>
@@ -579,11 +694,9 @@
           class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
         ></textarea>
 
-        <!-- Validation Error -->
         <div id="gemini-error-box" role="alert" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300"></div>
       </div>
 
-      <!-- Live Preview -->
       <div id="gemini-preview-wrap" class="hidden space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-extrabold text-slate-700 dark:text-slate-200">Xem trước dữ liệu sẽ nạp (tự động bỏ qua mục trùng):</div>
@@ -592,7 +705,6 @@
         <div id="gemini-preview-list" class="space-y-3 max-h-64 overflow-y-auto pr-1"></div>
       </div>
 
-      <!-- Modal Footer -->
       <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
         <span id="gemini-last-import" class="text-[11px] text-slate-500 dark:text-slate-400"></span>
         <div class="flex items-center gap-2 ml-auto">
@@ -605,15 +717,17 @@
     </div>
   </div>
 
-  <!-- Modal: Backup & Restore Full Data (.json) -->
+  <!-- ==================== MODAL: BACKUP & RESTORE ==================== -->
   <div id="backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4">
     <div class="eb-modal-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 sm:p-6 animate-fade-in space-y-4">
       <div class="flex items-center justify-between">
         <h3 id="backup-modal-title" class="text-base font-extrabold">💾 Sao lưu &amp; Khôi phục dữ liệu</h3>
-        <button type="button" onclick="closeBackupModal()" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center" aria-label="Đóng hộp thoại sao lưu">✕</button>
+        <button type="button" onclick="closeBackupModal()" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center" aria-label="Đóng hộp thoại sao lưu">
+          <span data-icon="x" data-icon-class="w-4 h-4"></span>
+        </button>
       </div>
       <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-        Xuất toàn bộ tiến độ học (chuỗi ngày, từ đã thuộc, từ vựng / ngữ pháp / lỗi sai đã nhập từ Gemini) ra 1 file <code>.json</code> duy nhất (không chứa Token Cloud Sync) để lưu trữ hoặc chuyển thiết bị.
+        Xuất toàn bộ tiến độ học (chuỗi ngày, từ đã thuộc, từ vựng / ngữ pháp / lỗi sai đã nhập từ Gemini) ra 1 file <code>.json</code> duy nhất (không chứa Token hay mật khẩu).
       </p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button type="button" onclick="exportFullBackup()" class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-center transition">
@@ -631,22 +745,24 @@
     </div>
   </div>
 
-  <!-- Modal: Cloud Sync (GitHub Secret Gist) -->
+  <!-- ==================== MODAL: GITHUB GIST SYNC (SECONDARY) ==================== -->
   <div id="cloud-sync-modal" role="dialog" aria-modal="true" aria-labelledby="cloud-sync-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
     <div class="eb-modal-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-w-lg w-full p-5 sm:p-6 animate-fade-in space-y-4 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span id="cloud-modal-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400" aria-hidden="true"></span>
-          <h3 id="cloud-sync-title" class="text-base font-extrabold">☁️ Cloud Sync (GitHub Secret Gist)</h3>
+          <h3 id="cloud-sync-title" class="text-base font-extrabold">☁️ GitHub Secret Gist Sync</h3>
         </div>
-        <button type="button" onclick="closeCloudSyncModal()" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center" aria-label="Đóng hộp thoại Cloud Sync">✕</button>
+        <button type="button" onclick="closeCloudSyncModal()" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center" aria-label="Đóng hộp thoại GitHub Gist Sync">
+          <span data-icon="x" data-icon-class="w-4 h-4"></span>
+        </button>
       </div>
 
       <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 text-[11px] text-indigo-900 dark:text-indigo-200 space-y-1 leading-relaxed">
-        <div class="font-bold">Hướng dẫn nhanh 3 bước tạo Token:</div>
-        <div>1. Vào GitHub → <strong>Settings</strong> → <strong>Developer settings</strong> → <strong>Personal access tokens</strong> → <strong>Tokens (classic)</strong>.</div>
-        <div>2. Nhấn <strong>Generate new token (classic)</strong>, đặt tên bất kỳ, chỉ tick duy nhất quyền <code>gist</code> (hoặc Fine-grained Token cấp <code>Gists: Read and write</code>).</div>
-        <div>3. Copy token dán vào ô bên dưới. Token chỉ lưu cục bộ trên trình duyệt của bạn.</div>
+        <div class="font-bold">Tùy chọn đồng bộ thay thế (khi không dùng Tài khoản Firebase):</div>
+        <div>1. Tạo Classic Token trên GitHub chỉ tick duy nhất quyền <code>gist</code>.</div>
+        <div>2. Lần đầu để trống Gist ID để app tự tạo Secret Gist <code>engboost_sync_data.json</code>.</div>
+        <div>3. Nếu muốn đồng bộ tự động theo tài khoản Google/Email, hãy dùng nút <strong>Đăng nhập</strong> trên thanh tiêu đề.</div>
       </div>
 
       <div id="cloud-error-banner" role="alert" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300 font-medium eb-break-safe"></div>
@@ -666,14 +782,11 @@
             <input id="cloud-gist-id-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Để trống nếu là lần đầu kết nối" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <button type="button" onclick="copyCloudGistId()" class="eb-btn-touch shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">📋 Copy</button>
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-            Lần đầu để trống, app sẽ tự tạo 1 Secret Gist mới tên <code>engboost_sync_data.json</code> rồi hiện mã Gist ID kèm nút Copy để dán sang điện thoại.
-          </p>
         </div>
 
         <label for="cloud-auto-sync-toggle" class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
           <div>
-            <div class="text-xs font-bold">Tự động đồng bộ (Auto-sync)</div>
+            <div class="text-xs font-bold">Tự động đồng bộ Gist (Auto-sync)</div>
             <div class="text-[11px] text-slate-500 dark:text-slate-400">Tự đẩy lên sau 5s khi có thay đổi và tự kéo về khi mở app</div>
           </div>
           <input id="cloud-auto-sync-toggle" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded shrink-0" onchange="onCloudAutoSyncToggle()" />
@@ -683,7 +796,7 @@
       <div id="cloud-token-check-result" class="text-[11px] text-center hidden px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 eb-break-safe"></div>
 
       <div id="cloud-last-synced-text" class="text-[11px] text-slate-500 dark:text-slate-400 text-center">
-        Chưa đồng bộ lần nào
+        Chưa đồng bộ Gist lần nào
       </div>
 
       <div class="grid grid-cols-2 gap-2 pt-1">
@@ -710,20 +823,6 @@
     EngBoost • Lộ trình Giao tiếp Thực chiến (132+ từ vựng cốt lõi, Sửa lỗi Việt–Anh &amp; Phòng Luyện Nói)
   </footer>
 
-  <!-- Modular Application Scripts (Zero Build Overhead, Works on HTTP/HTTPS & file://) -->
-  <script defer src="./js/utils.js"></script>
-  <script defer src="./js/data.js"></script>
-  <script defer src="./js/state.js"></script>
-  <script defer src="./js/speech.js"></script>
-  <script defer src="./js/ui.js"></script>
-  <script defer src="./js/cloud-sync.js"></script>
-  <script defer src="./js/views/dashboard.js"></script>
-  <script defer src="./js/views/daily.js"></script>
-  <script defer src="./js/views/vocab.js"></script>
-  <script defer src="./js/views/grammar.js"></script>
-  <script defer src="./js/views/practice.js"></script>
-  <script defer src="./js/views/speaking.js"></script>
-  <script defer src="./js/modals.js"></script>
-  <script defer src="./js/app.js"></script>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

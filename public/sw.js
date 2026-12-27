@@ -1,24 +1,11 @@
-const CACHE_NAME = 'engboost-shell-v3';
-const APP_SHELL = [
-  './',
-  './index.html',
-  './engboost.html',
-  './manifest.json',
-  './css/styles.css',
-  './js/utils.js',
-  './js/data.js',
-  './js/state.js',
-  './js/speech.js',
-  './js/ui.js',
-  './js/cloud-sync.js',
-  './js/views/dashboard.js',
-  './js/views/daily.js',
-  './js/views/vocab.js',
-  './js/views/grammar.js',
-  './js/views/practice.js',
-  './js/views/speaking.js',
-  './js/modals.js',
-  './js/app.js'
+const CACHE_NAME = 'engboost-shell-v4';
+const APP_SHELL = ['./', './index.html', './manifest.json'];
+
+const NETWORK_ONLY_HOSTS = [
+  'api.github.com',
+  'identitytoolkit.googleapis.com',
+  'securetoken.googleapis.com',
+  'firestore.googleapis.com'
 ];
 
 self.addEventListener('install', (event) => {
@@ -40,13 +27,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Network-only for GitHub API so sync never returns stale cached data
-  if (url.hostname === 'api.github.com') {
+  // Never cache Auth, Firestore, or GitHub API traffic
+  if (NETWORK_ONLY_HOSTS.some((host) => url.hostname.endsWith(host))) {
     event.respondWith(fetch(event.request));
     return;
   }
 
-  // App shell: Network-first, fallback to cache when offline
+  // Same-origin app shell & Vite hashed assets: Network-first with offline cache fallback
   if (event.request.method === 'GET' && url.origin === self.location.origin) {
     event.respondWith(
       fetch(event.request)

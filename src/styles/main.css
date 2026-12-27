@@ -1,13 +1,13 @@
 /* ==========================================================================
-   EngBoost Design System & Component Tokens
+   EngBoost Design System & Component Tokens (v3 — Firebase Auth + Lucide)
    Consistent 4px/8px spacing rhythm, accessible focus states, mobile-first UX
    ========================================================================== */
 
 :root {
-  --eb-radius-sm: 0.5rem;   /* 8px */
-  --eb-radius-md: 0.75rem;  /* 12px */
-  --eb-radius-lg: 1rem;     /* 16px */
-  --eb-radius-xl: 1.5rem;   /* 24px */
+  --eb-radius-sm: 0.5rem;
+  --eb-radius-md: 0.75rem;
+  --eb-radius-lg: 1rem;
+  --eb-radius-xl: 1.5rem;
   --eb-brand: #4f46e5;
   --eb-brand-hover: #4338ca;
   --eb-accent: #10b981;
@@ -79,12 +79,12 @@ summary:focus-visible,
 }
 
 /* Navigation Tab Bar */
-nav[role="tablist"] {
+nav[role='tablist'] {
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
 }
-nav[role="tablist"]::-webkit-scrollbar {
+nav[role='tablist']::-webkit-scrollbar {
   display: none;
 }
 
@@ -113,7 +113,6 @@ nav[role="tablist"]::-webkit-scrollbar {
   box-shadow: var(--eb-shadow-elevated);
 }
 
-/* Word-break protection for long English idioms/URLs on narrow screens */
 .eb-break-safe {
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -141,7 +140,9 @@ nav[role="tablist"]::-webkit-scrollbar {
 
 /* Subtle Spinner for async actions */
 @keyframes ebSpin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .eb-spinner {
@@ -155,10 +156,15 @@ nav[role="tablist"]::-webkit-scrollbar {
   vertical-align: -2px;
 }
 
-/* Smooth fade-in */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .animate-fade-in {
