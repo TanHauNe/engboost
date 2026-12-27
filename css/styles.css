@@ -1,0 +1,191 @@
+/* ==========================================================================
+   EngBoost Design System & Component Tokens
+   Consistent 4px/8px spacing rhythm, accessible focus states, mobile-first UX
+   ========================================================================== */
+
+:root {
+  --eb-radius-sm: 0.5rem;   /* 8px */
+  --eb-radius-md: 0.75rem;  /* 12px */
+  --eb-radius-lg: 1rem;     /* 16px */
+  --eb-radius-xl: 1.5rem;   /* 24px */
+  --eb-brand: #4f46e5;
+  --eb-brand-hover: #4338ca;
+  --eb-accent: #10b981;
+  --eb-focus-ring: rgba(99, 102, 241, 0.45);
+  --eb-surface: #ffffff;
+  --eb-surface-muted: #f8fafc;
+  --eb-border: rgba(226, 232, 240, 0.9);
+  --eb-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --eb-shadow-elevated: 0 10px 30px -5px rgba(15, 23, 42, 0.14);
+}
+
+.dark {
+  --eb-surface: #0f172a;
+  --eb-surface-muted: #1e293b;
+  --eb-border: rgba(30, 41, 59, 0.95);
+  --eb-focus-ring: rgba(129, 140, 248, 0.55);
+  --eb-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --eb-shadow-elevated: 0 14px 36px -6px rgba(0, 0, 0, 0.55);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.modal-open {
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* Accessible Focus Rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--eb-brand);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--eb-focus-ring);
+}
+
+/* Touch-friendly minimum targets on coarse pointers (mobile) */
+@media (pointer: coarse) {
+  .eb-touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .eb-btn-touch {
+    min-height: 40px;
+  }
+}
+
+/* Navigation Tab Bar */
+nav[role="tablist"] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+nav[role="tablist"]::-webkit-scrollbar {
+  display: none;
+}
+
+/* Responsive 14-day discipline grid: 7 cols x 2 rows on mobile, 14 cols on sm+ */
+.eb-calendar-14 {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+@media (min-width: 640px) {
+  .eb-calendar-14 {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+  }
+}
+
+/* Reusable Card & Interactive Polish */
+.eb-card {
+  background-color: var(--eb-surface);
+  border-radius: var(--eb-radius-lg);
+  box-shadow: var(--eb-shadow-card);
+  min-width: 0;
+}
+
+.eb-modal-card {
+  border-radius: var(--eb-radius-xl);
+  box-shadow: var(--eb-shadow-elevated);
+}
+
+/* Word-break protection for long English idioms/URLs on narrow screens */
+.eb-break-safe {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+
+/* 3D Flashcard Flip */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.48s cubic-bezier(0.4, 0.2, 0.2, 1);
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Subtle Spinner for async actions */
+@keyframes ebSpin {
+  to { transform: rotate(360deg); }
+}
+
+.eb-spinner {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: ebSpin 0.65s linear infinite;
+  vertical-align: -2px;
+}
+
+/* Smooth fade-in */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.22s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .transform-style-3d,
+  .eb-spinner {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+}
