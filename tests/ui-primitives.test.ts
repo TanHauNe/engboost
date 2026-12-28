@@ -16,6 +16,7 @@ import {
   useId
 } from '../src/components/ui';
 import { resolveTheme } from '../src/hooks/use-theme';
+import { VOCAB_PAGE_SIZE, isSourceOnlyNote } from '../src/core/state-ops';
 
 describe('Phase 1 — Design Tokens & UI Primitives', () => {
   it('merges class names cleanly via cn() and generates unique IDs via useId()', () => {
@@ -75,5 +76,13 @@ describe('Phase 1 — Design Tokens & UI Primitives', () => {
     expect(renderDashboardSkeleton()).toContain('data-testid="dashboard-skeleton"');
     expect(resolveTheme('dark')).toBe('dark');
     expect(resolveTheme('light')).toBe('light');
+  });
+
+  it('detects source-only vocab notes (e.g. Nhập từ Gemini) while preserving real study tips', () => {
+    expect(VOCAB_PAGE_SIZE).toBe(24);
+    expect(isSourceOnlyNote('')).toBe(true);
+    expect(isSourceOnlyNote('Nhập từ Gemini')).toBe(true);
+    expect(isSourceOnlyNote('  Từ nhập hàng loạt. ')).toBe(true);
+    expect(isSourceOnlyNote('Hay dùng trong Slack/họp nhóm với khách hàng')).toBe(false);
   });
 });

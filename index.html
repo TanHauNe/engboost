@@ -279,6 +279,15 @@
               <span data-icon="sparkles" data-icon-class="w-3.5 h-3.5"></span><span>Nhập từ Gemini</span>
             </button>
 
+            <div id="vocab-density-group" class="nested-frame-sm inline-flex items-center gap-0.5 ui-control-md" role="group" aria-label="Mật độ hiển thị thẻ từ vựng">
+              <button type="button" id="density-full-btn" onclick="setVocabDensity('full')" class="nested-inner px-2.5 h-7 text-xs font-semibold transition inline-flex items-center gap-1">
+                <span data-icon="layoutGrid" data-icon-class="w-3.5 h-3.5"></span><span>Đầy đủ</span>
+              </button>
+              <button type="button" id="density-compact-btn" onclick="setVocabDensity('compact')" class="nested-inner px-2.5 h-7 text-xs font-semibold transition inline-flex items-center gap-1">
+                <span data-icon="list" data-icon-class="w-3.5 h-3.5"></span><span>Gọn</span>
+              </button>
+            </div>
+
             <div class="nested-frame-sm inline-flex items-center gap-0.5 ui-control-md" role="group" aria-label="Chế độ xem từ vựng">
               <button type="button" id="mode-list-btn" onclick="setVocabMode('list')" class="nested-inner px-3 h-7 text-xs font-semibold transition">📋 Danh sách</button>
               <button type="button" id="mode-flashcard-btn" onclick="setVocabMode('flashcard')" class="nested-inner px-3 h-7 text-xs font-semibold transition">🃏 Flashcard 3D</button>
@@ -356,7 +365,9 @@
         </div>
       </div>
 
-      <div id="vocab-list-view" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="vocab-list-view" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 items-stretch"></div>
+
+      <div id="vocab-pagination" class="hidden"></div>
 
       <div id="vocab-empty" class="hidden"></div>
     </section>

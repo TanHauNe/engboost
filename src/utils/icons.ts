@@ -33,6 +33,12 @@ import {
   WifiOff,
   Clock,
   Layers,
+  Lightbulb,
+  Bookmark,
+  ChevronDown,
+  ChevronUp,
+  LayoutGrid,
+  List,
   type IconNode
 } from 'lucide';
 
@@ -69,7 +75,13 @@ export const ICONS = {
   wifi: Wifi,
   wifiOff: WifiOff,
   clock: Clock,
-  layers: Layers
+  layers: Layers,
+  lightbulb: Lightbulb,
+  bookmark: Bookmark,
+  chevronDown: ChevronDown,
+  chevronUp: ChevronUp,
+  layoutGrid: LayoutGrid,
+  list: List
 } as const satisfies Record<string, IconNode>;
 
 import { escapeAttr } from './helpers';

@@ -130,6 +130,7 @@ import {
   deleteCustomVocab,
   flipFlashcard,
   initVocabKeyboardShortcuts,
+  loadMoreVocab,
   nextFlashcard,
   onVocabFilterChange,
   prepareQuickStudyUnmastered,
@@ -139,10 +140,13 @@ import {
   resetVocabRuntime,
   setCardStatusCurrent,
   setVocabCategory,
+  setVocabDensity,
   setVocabMode,
   setWordStatus,
+  showAllVocab,
   shuffleFlashcards,
-  speakCurrentCard
+  speakCurrentCard,
+  toggleVocabCardExpand
 } from './ui/views/vocab.view';
 import {
   closeSyncQueueModal,
@@ -362,7 +366,11 @@ const globalHandlers = {
 
   // Vocab
   setVocabCategory,
+  setVocabDensity,
   setVocabMode,
+  toggleVocabCardExpand,
+  loadMoreVocab,
+  showAllVocab,
   resetVocabFilters,
   onVocabFilterChange,
   setWordStatus,

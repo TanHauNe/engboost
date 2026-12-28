@@ -30,6 +30,26 @@ import {
 
 export const LEGACY_STORAGE_KEY = 'engboost_v2_state';
 export const GUEST_STORAGE_KEY = 'engboost_v2_state_guest';
+export const VOCAB_PAGE_SIZE = 24;
+
+const SOURCE_ONLY_NOTE_PATTERNS = [
+  /^nhập từ gemini\.?$/i,
+  /^từ nhập từ gemini\.?$/i,
+  /^nhập nhanh từ gemini\.?$/i,
+  /^từ nhập hàng loạt\.?$/i,
+  /^imported from gemini\.?$/i,
+  /^gemini import\.?$/i
+];
+
+/**
+ * Pure helper: returns true when `note` only contains boilerplate import source metadata
+ * (e.g., "Nhập từ Gemini") rather than an actionable learning tip.
+ */
+export function isSourceOnlyNote(note: string | null | undefined): boolean {
+  const trimmed = (note ?? '').trim();
+  if (!trimmed) return true;
+  return SOURCE_ONLY_NOTE_PATTERNS.some((re) => re.test(trimmed));
+}
 
 export function getAccountStorageKey(uid: string | null): string {
   return uid ? `engboost_v2_state_uid_${uid}` : GUEST_STORAGE_KEY;
