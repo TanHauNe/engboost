@@ -1,3 +1,4 @@
+import { Badge, Button, EmptyState, renderVocabGridSkeleton } from '../../components/ui';
 import { getAllCategories, getAllVocab } from '../../core/state-ops';
 import type { VocabItem, WordStatus } from '../../schemas/app.schema';
 import { speakText as speakRaw } from '../../services/speech.service';
@@ -10,6 +11,18 @@ let vocabMode: 'list' | 'flashcard' = 'list';
 let filteredVocab: VocabItem[] = [];
 let fcIndex = 0;
 let fcFlipped = false;
+
+export function resetVocabRuntime(): void {
+  vocabCategory = 'Tất cả';
+  vocabMode = 'list';
+  filteredVocab = [];
+  fcIndex = 0;
+  fcFlipped = false;
+  const searchEl = document.getElementById('vocab-search') as HTMLInputElement | null;
+  const statusEl = document.getElementById('vocab-status-filter') as HTMLSelectElement | null;
+  if (searchEl) searchEl.value = '';
+  if (statusEl) statusEl.value = 'all';
+}
 
 export function setVocabCategory(cat: string): void {
   vocabCategory = cat || 'Tất cả';
@@ -52,29 +65,46 @@ export function prepareQuickStudyUnmastered(): void {
 }
 
 export function setWordStatus(id: string, status: WordStatus): void {
-  appStore.getState().updateAppState(
-    (draft) => {
-      if (draft.statusMap[id] === status) {
-        delete draft.statusMap[id];
-      } else {
-        draft.statusMap[id] = status;
-      }
-    },
-    { triggerSync: true }
-  );
+  const run = (): void => {
+    void appStore.getState().performOptimisticMutation({
+      actionKey: `status:${id}`,
+      operation: 'update',
+      entity: 'status',
+      entityId: id,
+      payload: { status },
+      applyOptimistic: (draft) => {
+        if (draft.statusMap[id] === status) {
+          delete draft.statusMap[id];
+        } else {
+          draft.statusMap[id] = status;
+        }
+      },
+      onRetry: run
+    });
+  };
+  run();
   renderVocabSection();
 }
 
 export function deleteCustomVocab(id: string): void {
-  appStore.getState().updateAppState(
-    (draft) => {
-      draft.customVocab = draft.customVocab.filter((v) => v.id !== id);
-      delete draft.statusMap[id];
-    },
-    { triggerSync: true }
-  );
+  const word = appStore.getState().appState.customVocab.find((v) => v.id === id);
+  const run = (): void => {
+    void appStore.getState().performOptimisticMutation({
+      actionKey: `delete-vocab:${id}`,
+      operation: 'delete',
+      entity: 'vocab',
+      entityId: id,
+      payload: { term: word?.term || id },
+      applyOptimistic: (draft) => {
+        draft.customVocab = draft.customVocab.filter((v) => v.id !== id);
+        delete draft.statusMap[id];
+      },
+      successToast: { message: 'Đã xóa từ vựng khỏi kho!', icon: '🗑️' },
+      onRetry: run
+    });
+  };
+  run();
   renderVocabSection();
-  showToast('Đã xóa từ vựng khỏi kho!', '🗑️');
 }
 
 export function renderVocabSection(): void {
@@ -96,8 +126,8 @@ export function renderVocabSection(): void {
 
   const listBtn = document.getElementById('mode-list-btn');
   const fcBtn = document.getElementById('mode-flashcard-btn');
-  const actMode = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition';
-  const idlMode = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+  const actMode = 'nested-inner px-3 h-7 text-xs font-semibold bg-[var(--bg-surface)] text-[var(--accent-brand)] shadow-xs transition';
+  const idlMode = 'nested-inner px-3 h-7 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition';
   if (listBtn) {
     listBtn.className = vocabMode === 'list' ? actMode : idlMode;
     listBtn.setAttribute('aria-pressed', String(vocabMode === 'list'));
@@ -135,7 +165,26 @@ export function renderVocabSection(): void {
   const listView = document.getElementById('vocab-list-view');
   if (!emptyEl || !fcView || !listView) return;
 
+  if (appStore.getState().initialDataLoading) {
+    emptyEl.classList.add('hidden');
+    fcView.classList.add('hidden');
+    listView.classList.remove('hidden');
+    listView.innerHTML = renderVocabGridSkeleton(6);
+    return;
+  }
+
   if (filteredVocab.length === 0) {
+    emptyEl.innerHTML = EmptyState({
+      icon: 'search',
+      title: 'Không tìm thấy từ vựng phù hợp',
+      description: 'Thử đổi từ khóa, bộ lọc trạng thái, thêm từ mới hoặc nạp bộ 132 từ mẫu.',
+      actions: [
+        { label: 'Xem tất cả từ vựng', icon: 'rotateCcw', variant: 'primary', size: 'md', onClickAttr: 'resetVocabFilters()' },
+        { label: 'Thêm từ mới', icon: 'plus', variant: 'secondary', size: 'md', onClickAttr: "openImportModal('single')" },
+        { label: 'Nạp bộ 132 từ mẫu', icon: 'download', variant: 'secondary', size: 'md', onClickAttr: 'handleImportPersonalPack()' }
+      ]
+    });
+    listView.innerHTML = '';
     emptyEl.classList.remove('hidden');
     fcView.classList.add('hidden');
     listView.classList.add('hidden');
@@ -256,39 +305,74 @@ export function setCardStatusCurrent(status: WordStatus): void {
 }
 
 function renderVocabList(): void {
-  const { appState } = appStore.getState();
+  const { appState, outboxItems } = appStore.getState();
   const listView = document.getElementById('vocab-list-view');
   if (!listView) return;
+
+  const outboxByEntityId = new Map(
+    outboxItems
+      .filter((it) => it.entity === 'vocab' || it.entity === 'status')
+      .map((it) => [it.entityId, it])
+  );
 
   listView.innerHTML = filteredVocab
     .map((item) => {
       const st = appState.statusMap[item.id];
-      const isCustom = item.id.startsWith('custom_') || item.id.startsWith('bulk_') || item.id.startsWith('gem_');
+      const pendingOp = outboxByEntityId.get(item.id);
+      const isCustom =
+        item.id.startsWith('custom_') ||
+        item.id.startsWith('bulk_') ||
+        item.id.startsWith('gem_') ||
+        item.id.startsWith('temp_vocab_');
       const borderCls =
-        st === 'mastered'
-          ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/20 dark:bg-emerald-950/20'
-          : st === 'review'
-            ? 'border-amber-300 dark:border-amber-800 bg-amber-50/20 dark:bg-amber-950/20'
-            : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900';
+        pendingOp?.status === 'failed'
+          ? 'border-rose-400/70'
+          : st === 'mastered'
+            ? 'border-emerald-400/50 bg-emerald-500/[0.04]'
+            : st === 'review'
+              ? 'border-amber-400/50 bg-amber-500/[0.04]'
+              : '';
+
+      const outboxBadgeHtml = pendingOp
+        ? pendingOp.status === 'failed'
+          ? Badge({ text: 'Lỗi đồng bộ', variant: 'danger', size: 'sm' })
+          : pendingOp.status === 'conflict'
+            ? Badge({ text: 'Xung đột', variant: 'warning', size: 'sm' })
+            : Badge({ text: 'Chờ đồng bộ', variant: 'warning', size: 'sm', dot: true })
+        : '';
+
+      const outboxActionsHtml =
+        pendingOp && (pendingOp.status === 'failed' || pendingOp.status === 'conflict')
+          ? `
+            <div class="mt-2 p-2.5 rounded-xl bg-[var(--semantic-danger-soft)] border border-[var(--semantic-danger-border)] text-[11px] space-y-1.5">
+              <div class="text-[var(--semantic-danger-text)] font-medium eb-break-safe">${escapeHtml(pendingOp.lastError || 'Không thể đồng bộ mục này.')}</div>
+              <div class="flex gap-1.5">
+                ${Button({ label: 'Thử lại', variant: 'secondary', size: 'sm', onClickAttr: `handleRetryOutboxItem('${escapeAttr(pendingOp.id)}')` })}
+                ${Button({ label: 'Bỏ thay đổi', variant: 'danger', size: 'sm', onClickAttr: `handleDiscardOutboxItem('${escapeAttr(pendingOp.id)}')` })}
+              </div>
+            </div>
+          `
+          : '';
 
       return `
-        <article class="rounded-2xl border ${borderCls} shadow-xs p-4 flex flex-col justify-between hover:shadow-md transition min-w-0">
+        <article data-vocab-id="${escapeAttr(item.id)}" class="ui-card ${borderCls} p-4 flex flex-col justify-between hover:shadow-md transition min-w-0">
           <div>
             <div class="flex items-start justify-between gap-2 mb-2">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5 mb-2">
                   <span class="eb-badge eb-badge-sm eb-badge-neutral">${escapeHtml(item.category)}</span>
                   ${isCustom ? '<span class="eb-badge eb-badge-sm eb-badge-brand">✨ Mới thêm</span>' : ''}
+                  ${outboxBadgeHtml}
                 </div>
                 <h3 class="text-base font-extrabold leading-snug eb-break-safe">${escapeHtml(item.term)}</h3>
-                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  ${item.type ? `<span class="italic text-indigo-600 dark:text-indigo-400 font-semibold">(${escapeHtml(item.type)})</span>` : ''}
+                <div class="text-xs text-[var(--text-muted)] mt-0.5">
+                  ${item.type ? `<span class="italic text-[var(--accent-brand-text)] font-semibold">(${escapeHtml(item.type)})</span>` : ''}
                   ${item.ipa ? `<span class="font-mono ml-1">${escapeHtml(item.ipa)}</span>` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" onclick="speakText('${escapeAttr(item.term)}')" class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center transition" aria-label="Nghe phát âm ${escapeAttr(item.term)}" title="Nghe phát âm">🔊</button>
-                <button type="button" onclick="deleteCustomVocab('${escapeAttr(item.id)}')" class="w-9 h-10 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 flex items-center justify-center text-xs transition" aria-label="Xóa từ ${escapeAttr(item.term)}" title="Xóa từ này">🗑️</button>
+                <button type="button" onclick="speakText('${escapeAttr(item.term)}')" class="ui-btn ui-btn-secondary ui-btn-icon text-[var(--accent-brand-text)] bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)]" aria-label="Nghe phát âm ${escapeAttr(item.term)}" title="Nghe phát âm">🔊</button>
+                <button type="button" onclick="deleteCustomVocab('${escapeAttr(item.id)}')" class="ui-btn ui-btn-ghost ui-btn-icon text-[var(--text-muted)] hover:text-rose-500" aria-label="Xóa từ ${escapeAttr(item.term)}" title="Xóa từ này">🗑️</button>
               </div>
             </div>
 
@@ -297,20 +381,21 @@ function renderVocabList(): void {
             ${
               item.example
                 ? `
-              <div class="text-xs text-slate-600 dark:text-slate-300 italic bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5 flex items-start justify-between gap-2 mb-2">
+              <div class="text-xs text-[var(--text-secondary)] italic bg-[var(--bg-surface-subtle)] rounded-xl p-2.5 flex items-start justify-between gap-2 mb-2">
                 <span class="eb-break-safe">"${escapeHtml(item.example)}"</span>
-                <button type="button" onclick="speakText('${escapeAttr(item.example)}')" class="shrink-0 w-7 h-7 rounded-lg text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-slate-700 not-italic flex items-center justify-center" aria-label="Nghe câu ví dụ" title="Nghe ví dụ">🔊</button>
+                <button type="button" onclick="speakText('${escapeAttr(item.example)}')" class="shrink-0 w-7 h-7 rounded-lg text-[var(--accent-brand-text)] hover:bg-[var(--bg-surface-hover)] not-italic flex items-center justify-center" aria-label="Nghe câu ví dụ" title="Nghe ví dụ">🔊</button>
               </div>
             `
                 : ''
             }
 
-            ${item.note ? `<p class="text-[11px] text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/50 rounded-lg px-2.5 py-1.5 eb-break-safe">💡 ${escapeHtml(item.note)}</p>` : ''}
+            ${item.note ? `<p class="text-[11px] text-[var(--accent-brand-text)] bg-[var(--accent-brand-soft)] rounded-lg px-2.5 py-1.5 eb-break-safe">💡 ${escapeHtml(item.note)}</p>` : ''}
+            ${outboxActionsHtml}
           </div>
 
-          <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
-            <button type="button" onclick="setWordStatus('${escapeAttr(item.id)}', 'review')" aria-pressed="${st === 'review'}" class="eb-btn-touch flex-1 text-xs font-semibold py-2 rounded-lg transition ${st === 'review' ? 'bg-amber-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-50 hover:text-amber-700'}">📌 Cần ôn</button>
-            <button type="button" onclick="setWordStatus('${escapeAttr(item.id)}', 'mastered')" aria-pressed="${st === 'mastered'}" class="eb-btn-touch flex-1 text-xs font-semibold py-2 rounded-lg transition ${st === 'mastered' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 hover:text-emerald-700'}">✓ Đã thuộc</button>
+          <div class="mt-3 pt-3 border-t border-[var(--border-hairline)] flex items-center gap-2">
+            <button type="button" onclick="setWordStatus('${escapeAttr(item.id)}', 'review')" aria-pressed="${st === 'review'}" class="ui-btn ui-btn-sm flex-1 ${st === 'review' ? 'bg-amber-500 text-white' : 'ui-btn-secondary'}">📌 Cần ôn</button>
+            <button type="button" onclick="setWordStatus('${escapeAttr(item.id)}', 'mastered')" aria-pressed="${st === 'mastered'}" class="ui-btn ui-btn-sm flex-1 ${st === 'mastered' ? 'ui-btn-accent' : 'ui-btn-secondary'}">✓ Đã thuộc</button>
           </div>
         </article>
       `;

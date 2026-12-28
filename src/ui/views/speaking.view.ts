@@ -1,3 +1,4 @@
+import { EmptyState } from '../../components/ui';
 import { getAllSpeaking } from '../../core/state-ops';
 import { playChime } from '../../services/speech.service';
 import { appStore } from '../../store/app.store';
@@ -32,14 +33,14 @@ export function renderSpeakingSection(): void {
   const cards = getAllSpeaking(appState);
 
   if (cards.length === 0) {
-    container.innerHTML = `
-      <div class="eb-card border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
-        <div class="text-4xl" aria-hidden="true">🎙️</div>
-        <h3 class="text-base font-extrabold">Chưa có chủ đề luyện nói nào trong tài khoản này</h3>
-        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">Bạn có thể nạp bộ 10 chủ đề giao tiếp thực chiến có sẵn (hoặc thêm mới sau) vào tài khoản của mình.</p>
-        <button type="button" onclick="handleImportPersonalPack()" class="eb-btn-touch px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">📦 Nạp bộ dữ liệu mẫu (132 từ + 10 bài nói)</button>
-      </div>
-    `;
+    container.innerHTML = EmptyState({
+      emoji: '🎙️',
+      title: 'Chưa có chủ đề luyện nói nào trong tài khoản này',
+      description: 'Bạn có thể nạp bộ 10 chủ đề giao tiếp thực chiến có sẵn vào tài khoản của mình.',
+      actions: [
+        { label: 'Nạp bộ dữ liệu mẫu (132 từ + 10 bài nói)', icon: 'download', variant: 'primary', size: 'md', onClickAttr: 'handleImportPersonalPack()' }
+      ]
+    });
     return;
   }
 

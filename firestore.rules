@@ -2,17 +2,61 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Strictly isolate every user's profile and learning data under /users/{uid}.
-    // Cross-account reads and writes are completely denied.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Enforce creator uid/ownerId ownership and block client role injection on create.
+    function isValidCreateOwnership(userId) {
+      return request.resource.data.uid == userId
+        && request.resource.data.uid == request.auth.uid
+        && (!('ownerId' in request.resource.data) || request.resource.data.ownerId == request.auth.uid)
+        && !('role' in request.resource.data);
+    }
+
+    // Block modifying uid, ownerId, or escalating/changing role on update.
+    function isImmutableOwnershipUpdate(userId) {
+      return resource.data.uid == userId
+        && request.resource.data.uid == resource.data.uid
+        && (
+          !('ownerId' in resource.data)
+            ? (!('ownerId' in request.resource.data) || request.resource.data.ownerId == userId)
+            : request.resource.data.ownerId == resource.data.ownerId
+        )
+        && (
+          !('role' in request.resource.data)
+            || ('role' in resource.data && request.resource.data.role == resource.data.role)
+        );
+    }
+
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Never allow listing/enumerating other users' profiles
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidCreateOwnership(userId);
+      allow update: if isOwner(userId) && isImmutableOwnershipUpdate(userId);
+      allow delete: if isOwner(userId);
 
       match /appData/{docId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidCreateOwnership(userId);
+        allow update: if isOwner(userId) && isImmutableOwnershipUpdate(userId);
+        allow delete: if isOwner(userId);
+      }
+
+      match /outboxOps/{opId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidCreateOwnership(userId);
+        allow update: if isOwner(userId) && isImmutableOwnershipUpdate(userId);
+        allow delete: if isOwner(userId);
       }
     }
 
-    // Deny access to all other collections by default.
+    // Default deny all other collections and paths.
     match /{document=**} {
       allow read, write: if false;
     }

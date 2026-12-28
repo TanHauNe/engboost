@@ -1,3 +1,4 @@
+import { EmptyState } from '../../components/ui';
 import { getAllCategories, getAllSpotFixQuestions, getAllVocab } from '../../core/state-ops';
 import { GAP_FILL_DIALOGUE, GAP_FILL_PRACTICAL } from '../../data/curriculum';
 import type { BestScores, VocabItem } from '../../schemas/app.schema';
@@ -118,15 +119,16 @@ function renderSpotFix(): void {
   if (!ws) return;
   const allQs = getAllSpotFixQuestions(appStore.getState().appState);
   if (!allQs.length) {
-    ws.innerHTML = `
-      <div class="text-center py-8 space-y-3">
-        <p class="text-sm text-slate-500">Chưa có câu hỏi sửa lỗi nào trong tài khoản này.</p>
-        <div class="flex flex-wrap justify-center gap-2">
-          <button type="button" onclick="openGeminiModal()" class="eb-btn-touch px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">✨ Nạp từ Gemini</button>
-          <button type="button" onclick="handleImportPersonalPack()" class="eb-btn-touch px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">📦 Nạp bộ dữ liệu mẫu</button>
-        </div>
-      </div>
-    `;
+    ws.innerHTML = EmptyState({
+      emoji: '🎯',
+      title: 'Chưa có câu hỏi sửa lỗi nào',
+      description: 'Nạp lỗi sai từ Gemini hoặc nạp bộ dữ liệu mẫu để bắt đầu luyện tập.',
+      className: 'border-0 shadow-none bg-transparent py-6',
+      actions: [
+        { label: 'Nạp từ Gemini', icon: 'sparkles', variant: 'primary', size: 'md', onClickAttr: 'openGeminiModal()' },
+        { label: 'Nạp bộ dữ liệu mẫu', icon: 'download', variant: 'secondary', size: 'md', onClickAttr: 'handleImportPersonalPack()' }
+      ]
+    });
     return;
   }
 
@@ -492,15 +494,16 @@ export function renderReflexQuiz(): void {
   if (!current) {
     ws.innerHTML =
       headerControls +
-      `
-      <div class="text-center py-8 space-y-3">
-        <p class="text-sm text-slate-500">Cần tối thiểu 4 từ vựng trong tài khoản để tạo bài tập phản xạ nhanh.</p>
-        <div class="flex flex-wrap justify-center gap-2">
-          <button type="button" onclick="openImportModal('single')" class="eb-btn-touch px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Thêm từ mới</button>
-          <button type="button" onclick="handleImportPersonalPack()" class="eb-btn-touch px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">📦 Nạp bộ 132 từ mẫu</button>
-        </div>
-      </div>
-    `;
+      EmptyState({
+        emoji: '⚡',
+        title: 'Cần tối thiểu 4 từ vựng',
+        description: 'Thêm từ mới hoặc nạp bộ 132 từ mẫu để tạo bài tập phản xạ nhanh.',
+        className: 'border-0 shadow-none bg-transparent py-6',
+        actions: [
+          { label: 'Thêm từ mới', icon: 'plus', variant: 'primary', size: 'md', onClickAttr: "openImportModal('single')" },
+          { label: 'Nạp bộ 132 từ mẫu', icon: 'download', variant: 'secondary', size: 'md', onClickAttr: 'handleImportPersonalPack()' }
+        ]
+      });
     return;
   }
 

@@ -9,7 +9,7 @@ import {
 import { appStore } from '../store/app.store';
 import { escapeHtml } from '../utils/helpers';
 import { iconSvg } from '../utils/icons';
-import { closeModal, openModal, setButtonLoading, showToast } from './ui-kit';
+import { closeModal, openConfirmModal, openModal, setButtonLoading, showToast } from './ui-kit';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
@@ -60,14 +60,14 @@ export function switchAuthMode(mode: AuthMode): void {
     const active = mode === tab;
     btn.setAttribute('aria-pressed', String(active));
     btn.className = active
-      ? 'eb-btn-touch flex-1 py-2 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition font-bold'
-      : 'eb-btn-touch flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition font-semibold';
+      ? 'nested-inner eb-btn-touch flex-1 h-8 bg-[var(--bg-surface)] text-[var(--accent-brand)] shadow-xs transition font-bold'
+      : 'nested-inner eb-btn-touch flex-1 h-8 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition font-semibold';
   });
 }
 
 export function openAuthModal(mode: AuthMode = 'login'): void {
-  const { authUser } = appStore.getState();
-  if (authUser) {
+  const { authUser, sessionExpired } = appStore.getState();
+  if (authUser && !sessionExpired) {
     openAccountModal();
     return;
   }
@@ -117,16 +117,18 @@ export function renderHeaderAuthUI(): void {
     syncing: 'bg-amber-400 animate-pulse',
     synced: 'bg-emerald-500',
     error: 'bg-rose-500',
-    offline: 'bg-amber-500'
+    offline: 'bg-amber-500',
+    auth_expired: 'bg-rose-500',
+    conflict: 'bg-amber-500'
   };
 
   const desktopSlot = document.getElementById('header-auth-desktop');
   const mobileSlot = document.getElementById('header-auth-mobile');
 
   if (authLoading) {
-    const skeleton = `<div class="h-9 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 inline-flex items-center gap-2 text-xs text-slate-400"><span class="eb-spinner"></span><span class="hidden lg:inline">Đang tải...</span></div>`;
+    const skeleton = `<div class="ui-control-md px-3 rounded-[var(--radius-md)] bg-[var(--bg-surface-subtle)] inline-flex items-center gap-2 text-xs text-[var(--text-muted)]"><span class="eb-spinner"></span><span class="hidden lg:inline">Đang tải...</span></div>`;
     if (desktopSlot) desktopSlot.innerHTML = skeleton;
-    if (mobileSlot) mobileSlot.innerHTML = `<div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400"><span class="eb-spinner"></span></div>`;
+    if (mobileSlot) mobileSlot.innerHTML = `<div class="ui-btn ui-btn-secondary ui-btn-icon text-[var(--text-muted)]"><span class="eb-spinner"></span></div>`;
     return;
   }
 
@@ -134,7 +136,7 @@ export function renderHeaderAuthUI(): void {
     const dot = `<span class="w-2 h-2 rounded-full ${statusColor[syncStatus]} shrink-0" aria-hidden="true"></span>`;
     if (desktopSlot) {
       desktopSlot.innerHTML = `
-        <button type="button" onclick="openAccountModal()" class="inline-flex items-center gap-2 pl-1.5 pr-3 h-9 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 border border-indigo-200/70 dark:border-indigo-800/70 text-slate-800 dark:text-slate-100 text-xs font-bold transition max-w-[190px]" aria-label="Tài khoản ${escapeHtml(authUser.displayName)}">
+        <button type="button" onclick="openAccountModal()" class="ui-btn ui-btn-secondary ui-btn-md pl-1.5 pr-3 bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)] text-[var(--text-primary)] font-bold max-w-[190px]" aria-label="Tài khoản ${escapeHtml(authUser.displayName)}">
           ${renderAvatarHtml(authUser, 'w-6 h-6 text-[10px]')}
           <span class="truncate hidden lg:inline">${escapeHtml(authUser.displayName)}</span>
           ${dot}
@@ -143,7 +145,7 @@ export function renderHeaderAuthUI(): void {
     }
     if (mobileSlot) {
       mobileSlot.innerHTML = `
-        <button type="button" onclick="openAccountModal()" class="inline-flex items-center gap-1.5 pl-1 pr-2 h-9 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 transition" aria-label="Tài khoản ${escapeHtml(authUser.displayName)}">
+        <button type="button" onclick="openAccountModal()" class="ui-btn ui-btn-secondary ui-btn-sm pl-1 pr-2 ui-control-md bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)]" aria-label="Tài khoản ${escapeHtml(authUser.displayName)}">
           ${renderAvatarHtml(authUser, 'w-6 h-6 text-[10px]')}
           ${dot}
         </button>
@@ -152,7 +154,7 @@ export function renderHeaderAuthUI(): void {
   } else {
     if (desktopSlot) {
       desktopSlot.innerHTML = `
-        <button type="button" onclick="openAuthModal('login')" class="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold shadow-xs transition active:scale-95 shrink-0">
+        <button type="button" onclick="openAuthModal('login')" class="ui-btn ui-btn-primary ui-btn-md font-bold shrink-0">
           ${iconSvg('logIn', 'w-3.5 h-3.5')}
           <span>Đăng nhập</span>
         </button>
@@ -160,7 +162,7 @@ export function renderHeaderAuthUI(): void {
     }
     if (mobileSlot) {
       mobileSlot.innerHTML = `
-        <button type="button" onclick="openAuthModal('login')" class="inline-flex items-center gap-1 px-2.5 h-9 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[11px] font-bold shadow-xs transition active:scale-95 shrink-0" aria-label="Đăng nhập tài khoản">
+        <button type="button" onclick="openAuthModal('login')" class="ui-btn ui-btn-primary ui-btn-sm ui-control-md font-bold shrink-0" aria-label="Đăng nhập tài khoản">
           ${iconSvg('logIn', 'w-3.5 h-3.5')}
           <span>Đăng nhập</span>
         </button>
@@ -172,27 +174,34 @@ export function renderHeaderAuthUI(): void {
 export function renderAccountModalContent(): void {
   const wrap = document.getElementById('account-modal-body');
   if (!wrap) return;
-  const { authUser, syncStatus, syncError, lastSyncedAt, appState } = appStore.getState();
+  const { authUser, syncStatus, syncError, lastSyncedAt, appState, outboxItems } = appStore.getState();
 
   if (!authUser) {
-    wrap.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Bạn chưa đăng nhập.</p>`;
+    wrap.innerHTML = `<p class="text-xs text-[var(--text-muted)] text-center py-4">Bạn chưa đăng nhập.</p>`;
     return;
   }
 
   const statusTextMap: Record<typeof syncStatus, string> = {
     idle: 'Sẵn sàng đồng bộ',
-    syncing: 'Đang đồng bộ với Firebase Cloud...',
-    synced: 'Đã đồng bộ an toàn trên Firebase Cloud',
+    syncing: 'Đang đồng bộ với Cloud...',
+    synced: 'Đã đồng bộ an toàn trên Cloud',
     error: `Lỗi đồng bộ: ${syncError || 'Vui lòng thử lại'}`,
-    offline: 'Đang ngoại tuyến — dữ liệu sẽ tự đồng bộ khi có mạng'
+    offline: 'Đang ngoại tuyến — dữ liệu sẽ tự đồng bộ khi có mạng',
+    auth_expired: 'Phiên đăng nhập đã hết hạn (401) — vui lòng đăng nhập lại',
+    conflict: 'Có xung đột dữ liệu — mở hàng đợi đồng bộ để xử lý'
   };
 
   const badgeCls =
     syncStatus === 'synced'
-      ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-      : syncStatus === 'error'
-        ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300'
-        : 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-300';
+      ? 'ui-alert ui-alert-success block'
+      : syncStatus === 'error' || syncStatus === 'auth_expired'
+        ? 'ui-alert ui-alert-danger block'
+        : 'ui-alert ui-alert-warning block';
+
+  const pendingBadgeHtml =
+    outboxItems.length > 0
+      ? `<div class="ui-alert ui-alert-warning"><div class="text-xs">Hiện có <strong class="num">${outboxItems.length}</strong> thay đổi trong hàng đợi đồng bộ của tài khoản này.</div></div>`
+      : '';
 
   const masteredCount = Object.values(appState.statusMap).filter((v) => v === 'mastered').length;
   const vocabCount = appState.customVocab.length;
@@ -211,12 +220,13 @@ export function renderAccountModalContent(): void {
       </div>
     </div>
 
-    <div class="p-3.5 rounded-xl border text-xs font-medium ${badgeCls}">
+    <div class="${badgeCls}">
       <div class="font-bold">${escapeHtml(statusTextMap[syncStatus])}</div>
       <div class="text-[11px] opacity-80 mt-0.5">
         ${lastSyncedAt ? `Cập nhật gần nhất: ${new Date(lastSyncedAt).toLocaleString('vi-VN')}` : 'Chưa có mốc đồng bộ'}
       </div>
     </div>
+    ${pendingBadgeHtml}
 
     <div class="grid grid-cols-3 gap-2 text-center">
       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
@@ -366,6 +376,33 @@ export async function handleImportPersonalPack(): Promise<void> {
 }
 
 export async function handleLogoutClick(): Promise<void> {
+  const { outboxItems, isOnline, sessionExpired, authUser } = appStore.getState();
+
+  if (appStore.getState().hasPendingOutboxWork()) {
+    const count = outboxItems.length;
+    const choice = await openConfirmModal({
+      id: 'logout-pending-warning-modal',
+      title: 'Còn thay đổi chưa đồng bộ',
+      description: `Tài khoản ${authUser?.email || ''} hiện còn ${count} thay đổi đang chờ hoặc lỗi đồng bộ.`,
+      detailHtml: `
+        <div class="ui-alert ui-alert-warning">
+          <div>Nếu đăng xuất lúc này, hàng đợi sẽ được <strong>giữ nguyên an toàn trong phân vùng riêng của tài khoản này</strong> và tuyệt đối không gửi sang tài khoản khác.</div>
+        </div>
+      `,
+      cancelLabel: 'Ở lại',
+      secondaryLabel: isOnline && !sessionExpired ? 'Đồng bộ ngay' : undefined,
+      confirmLabel: 'Vẫn đăng xuất',
+      confirmVariant: 'danger'
+    });
+
+    if (choice === 'cancel') return;
+    if (choice === 'secondary') {
+      await appStore.getState().flushOutboxNow({ manual: true, forceIgnoreBackoff: true });
+      renderAccountModalContent();
+      return;
+    }
+  }
+
   const btn = document.getElementById('account-logout-btn') as HTMLButtonElement | null;
   setButtonLoading(btn, true, 'Đang đăng xuất...');
   try {

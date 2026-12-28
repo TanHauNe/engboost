@@ -12,8 +12,15 @@ import {
   type User
 } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
-import { getFirebaseAuth, isFirebaseConfigured } from './firebase';
+import { getFirebaseAuth, isFirebaseConfigured as isRawFirebaseConfigured } from './firebase';
 import { LoginFormSchema, RegisterFormSchema, ResetPasswordSchema } from '../schemas/app.schema';
+import {
+  CloudHttpError,
+  getBackendMode,
+  httpFetchJson,
+  readHttpSession,
+  writeHttpSession
+} from './cloud-transport';
 
 export interface AuthUser {
   uid: string;
@@ -21,6 +28,17 @@ export interface AuthUser {
   displayName: string;
   photoURL: string | null;
   providerId: string;
+}
+
+const httpAuthListeners = new Set<(user: AuthUser | null) => void>();
+
+function notifyHttpAuthListeners(user: AuthUser | null): void {
+  httpAuthListeners.forEach((cb) => cb(user));
+}
+
+export function isFirebaseConfigured(): boolean {
+  if (getBackendMode() === 'http') return true;
+  return isRawFirebaseConfigured();
 }
 
 export function toAuthUser(user: User): AuthUser {
@@ -36,6 +54,9 @@ export function toAuthUser(user: User): AuthUser {
 }
 
 export function mapFirebaseAuthError(err: unknown): string {
+  if (err instanceof CloudHttpError) {
+    return err.message;
+  }
   if (err instanceof FirebaseError) {
     switch (err.code) {
       case 'auth/invalid-credential':
@@ -74,6 +95,36 @@ export function mapFirebaseAuthError(err: unknown): string {
 }
 
 export function subscribeAuthState(callback: (user: AuthUser | null) => void): () => void {
+  if (getBackendMode() === 'http') {
+    httpAuthListeners.add(callback);
+    const existing = readHttpSession();
+    // Emit stored session immediately for fast offline/reload hydration, then verify when online
+    callback(existing?.user ?? null);
+
+    if (existing && typeof navigator !== 'undefined' && navigator.onLine) {
+      void httpFetchJson<{ user: AuthUser }>('/api/auth/me', {
+        method: 'GET',
+        token: existing.token
+      })
+        .then((res) => {
+          if (res.user && res.user.uid !== existing.user.uid) {
+            writeHttpSession({ token: existing.token, user: res.user });
+            notifyHttpAuthListeners(res.user);
+          }
+        })
+        .catch((err) => {
+          if (err instanceof CloudHttpError && err.status === 401) {
+            writeHttpSession(null);
+            notifyHttpAuthListeners(null);
+          }
+        });
+    }
+
+    return () => {
+      httpAuthListeners.delete(callback);
+    };
+  }
+
   const auth = getFirebaseAuth();
   if (!auth) {
     callback(null);
@@ -82,7 +133,6 @@ export function subscribeAuthState(callback: (user: AuthUser | null) => void): (
     };
   }
 
-  // Resolve any pending Google redirect result cleanly
   getRedirectResult(auth).catch((err) => {
     console.warn('Google redirect result warning:', err);
   });
@@ -97,6 +147,21 @@ export async function signInWithEmail(email: string, password: string): Promise<
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message || 'Thông tin đăng nhập không hợp lệ.');
   }
+
+  if (getBackendMode() === 'http') {
+    try {
+      const res = await httpFetchJson<{ token: string; user: AuthUser }>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(parsed.data)
+      });
+      writeHttpSession({ token: res.token, user: res.user });
+      notifyHttpAuthListeners(res.user);
+      return res.user;
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }
+
   const auth = getFirebaseAuth();
   if (!auth) {
     throw new Error('Firebase chưa được cấu hình. Hãy điền biến môi trường trong file .env.');
@@ -119,6 +184,25 @@ export async function signUpWithEmail(
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message || 'Thông tin đăng ký không hợp lệ.');
   }
+
+  if (getBackendMode() === 'http') {
+    try {
+      const res = await httpFetchJson<{ token: string; user: AuthUser }>('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          displayName: parsed.data.displayName,
+          email: parsed.data.email,
+          password: parsed.data.password
+        })
+      });
+      writeHttpSession({ token: res.token, user: res.user });
+      notifyHttpAuthListeners(res.user);
+      return res.user;
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }
+
   const auth = getFirebaseAuth();
   if (!auth) {
     throw new Error('Firebase chưa được cấu hình. Hãy điền biến môi trường trong file .env.');
@@ -136,6 +220,9 @@ export async function signUpWithEmail(
 }
 
 export async function signInWithGoogle(): Promise<AuthUser | null> {
+  if (getBackendMode() === 'http') {
+    throw new Error('Đăng nhập Google không khả dụng ở chế độ kiểm thử HTTP.');
+  }
   const auth = getFirebaseAuth();
   if (!auth) {
     throw new Error('Firebase chưa được cấu hình. Hãy điền biến môi trường trong file .env.');
@@ -159,6 +246,13 @@ export async function sendPasswordReset(email: string): Promise<void> {
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message || 'Email không hợp lệ.');
   }
+  if (getBackendMode() === 'http') {
+    await httpFetchJson<{ ok: boolean }>('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: parsed.data.email })
+    });
+    return;
+  }
   const auth = getFirebaseAuth();
   if (!auth) {
     throw new Error('Firebase chưa được cấu hình.');
@@ -171,9 +265,21 @@ export async function sendPasswordReset(email: string): Promise<void> {
 }
 
 export async function signOutAccount(): Promise<void> {
+  if (getBackendMode() === 'http') {
+    const existing = readHttpSession();
+    writeHttpSession(null);
+    if (existing && typeof navigator !== 'undefined' && navigator.onLine) {
+      await httpFetchJson<{ ok: boolean }>('/api/auth/logout', {
+        method: 'POST',
+        token: existing.token
+      }).catch((err) => {
+        console.warn('HTTP logout notify warning:', err);
+      });
+    }
+    notifyHttpAuthListeners(null);
+    return;
+  }
   const auth = getFirebaseAuth();
   if (!auth) return;
   await signOut(auth);
 }
-
-export { isFirebaseConfigured };
