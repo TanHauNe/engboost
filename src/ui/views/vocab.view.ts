@@ -184,6 +184,7 @@ export function renderVocabSection(): void {
         { label: 'Nạp bộ 132 từ mẫu', icon: 'download', variant: 'secondary', size: 'md', onClickAttr: 'handleImportPersonalPack()' }
       ]
     });
+    listView.innerHTML = '';
     emptyEl.classList.remove('hidden');
     fcView.classList.add('hidden');
     listView.classList.add('hidden');

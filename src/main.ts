@@ -548,7 +548,46 @@ function bootstrap(): void {
   initSpeechVoices();
 
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW register error:', err));
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => {
+        // Warm ALL active production assets (entry, modulepreload vendor/firebase chunks, CSS)
+        // into the SW cache so first-visit offline reload always boots cleanly
+        if (typeof caches === 'undefined') return;
+        const assetUrls = new Set<string>([window.location.href, './', './index.html', './manifest.json']);
+        document
+          .querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href], link[rel="modulepreload"][href]')
+          .forEach((el) => {
+            if (el.href.startsWith(window.location.origin)) assetUrls.add(el.href);
+          });
+        document.querySelectorAll<HTMLScriptElement>('script[src]').forEach((el) => {
+          if (el.src.startsWith(window.location.origin)) assetUrls.add(el.src);
+        });
+        if (typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function') {
+          performance.getEntriesByType('resource').forEach((entry) => {
+            if (
+              entry.name.startsWith(window.location.origin) &&
+              !entry.name.includes('/api/') &&
+              (entry.name.endsWith('.js') || entry.name.endsWith('.css'))
+            ) {
+              assetUrls.add(entry.name);
+            }
+          });
+        }
+        void caches.open('engboost-shell-v10').then((cache) =>
+          Promise.all(
+            Array.from(assetUrls).map((url) =>
+              fetch(url, { credentials: 'same-origin' })
+                .then((res) => (res.ok ? cache.put(url, res) : undefined))
+                .catch(() => {
+                  // Ignore individual cache warm-up errors (e.g., offline start)
+                })
+            )
+          )
+        );
+      })
+      .catch((err) => console.warn('SW register error:', err));
   }
 
   if (!appStore.getState().firebaseConfigured && isGistConnectedAndAuto()) {

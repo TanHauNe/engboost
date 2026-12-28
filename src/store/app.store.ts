@@ -813,7 +813,10 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
 
         if (remoteRes.state && hasWarmCache) {
           finalState = mergeAppStates(latestLocal, remoteRes.state);
-          shouldWriteBack = !areStatesEqualIgnoringTimestamp(finalState, remoteRes.state) && latestOutbox.length === 0;
+          shouldWriteBack =
+            getBackendMode() === 'firebase' &&
+            !areStatesEqualIgnoringTimestamp(finalState, remoteRes.state) &&
+            latestOutbox.length === 0;
         } else if (remoteRes.state) {
           finalState = remoteRes.state;
         } else {

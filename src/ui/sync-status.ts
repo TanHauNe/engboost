@@ -86,6 +86,23 @@ export function renderNetworkSyncUI(): void {
 
   if (desktopSlot) desktopSlot.innerHTML = desktopHtml;
   if (mobileSlot) mobileSlot.innerHTML = mobileHtml;
+
+  const sessionBanner = document.getElementById('session-expired-banner');
+  if (sessionBanner) {
+    if (sessionExpired) {
+      sessionBanner.innerHTML = Alert({
+        variant: 'danger',
+        title: 'Phiên đăng nhập đã hết hạn (401)',
+        message: 'Hàng đợi đồng bộ đang tạm dừng an toàn. Vui lòng đăng nhập lại để tiếp tục đồng bộ.',
+        actionLabel: 'Đăng nhập lại',
+        actionOnClick: "openAuthModal('login')"
+      });
+      sessionBanner.classList.remove('hidden');
+    } else {
+      sessionBanner.innerHTML = '';
+      sessionBanner.classList.add('hidden');
+    }
+  }
 }
 
 export function openSyncQueueModal(): void {

@@ -48,7 +48,7 @@ export function showToast(msg: string, icon = '✅', options: ToastOptions = {})
 
   const toastEl = document.createElement('div');
   toastEl.id = 'active-toast';
-  toastEl.setAttribute('role', variant === 'danger' ? 'alert' : 'status');
+  toastEl.setAttribute('role', variant === 'danger' || variant === 'warning' ? 'alert' : 'status');
   toastEl.className = `ui-toast ui-toast-${variant} animate-fade-in`;
 
   const bodyHtml = `

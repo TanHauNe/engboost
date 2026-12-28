@@ -1,4 +1,4 @@
-const CACHE_NAME = 'engboost-shell-v9';
+const CACHE_NAME = 'engboost-shell-v10';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 
 const NETWORK_ONLY_HOSTS = [
@@ -24,6 +24,26 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (data && data.type === 'PRECACHE_URLS' && Array.isArray(data.urls)) {
+    event.waitUntil(
+      caches.open(CACHE_NAME).then((cache) =>
+        Promise.all(
+          data.urls.map((url) =>
+            fetch(url, { credentials: 'same-origin' })
+              .then((res) => {
+                if (res.ok) return cache.put(url, res);
+                return undefined;
+              })
+              .catch(() => undefined)
+          )
+        )
+      )
+    );
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
@@ -36,18 +56,47 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin app shell & Vite hashed assets: Network-first with offline cache fallback
-  if (event.request.method === 'GET' && url.origin === self.location.origin) {
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Hashed Vite assets under /assets/: Cache-First (matched by URL, ignoring Vary) for instant offline boot
+  if (url.pathname.includes('/assets/')) {
     event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(event.request.url, { ignoreVary: true }).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((res) => {
+            if (res.ok) {
+              cache.put(event.request.url, res.clone());
+            }
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
+
+  // HTML navigation & app shell: Network-First with offline fallback to cached URL / index.html
+  event.respondWith(
+    caches.open(CACHE_NAME).then((cache) =>
       fetch(event.request)
         .then((res) => {
           if (res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            cache.put(event.request.url, res.clone());
           }
           return res;
         })
-        .catch(() => caches.match(event.request))
-    );
-  }
+        .catch(() =>
+          cache.match(event.request.url, { ignoreVary: true }).then((hit) => {
+            if (hit) return hit;
+            if (event.request.mode === 'navigate') {
+              return cache.match('./index.html', { ignoreVary: true });
+            }
+            return undefined;
+          })
+        )
+    )
+  );
 });
