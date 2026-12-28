@@ -39,12 +39,12 @@
 </head>
 <body class="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200">
 
-  <!-- Header & Navigation -->
+  <!-- Header & Navigation (Streamlined Desktop & Mobile; Backup & Gist Sync grouped in Settings/Account Dropdown) -->
   <header class="sticky top-0 z-30 bg-[var(--bg-surface)]/92 backdrop-blur-md border-b border-[var(--border-hairline)]">
     <div class="page-container py-2.5 sm:py-3">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-3">
-        <!-- Row 1 on mobile: Brand + quick utilities + Account/Login -->
-        <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+        <!-- Row 1 on mobile: Brand + Theme + Settings/Account -->
+        <div class="flex items-center justify-between gap-2">
           <!-- Brand -->
           <div class="flex items-center gap-2 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white flex items-center justify-center font-extrabold text-base shadow-xs shrink-0" aria-hidden="true">E</div>
@@ -54,23 +54,16 @@
             </div>
           </div>
 
-          <!-- Mobile Row 1 Utilities + Account -->
-          <div class="flex md:hidden items-center gap-1 shrink-0">
+          <!-- Mobile Row 1 Utilities + Account/Settings Dropdown -->
+          <div class="flex md:hidden items-center gap-1.5 shrink-0">
             <div id="sync-status-mobile"></div>
             <div id="theme-toggle-mobile"></div>
-            <button type="button" onclick="openBackupModal()" class="ui-btn ui-btn-secondary ui-btn-icon" aria-label="Sao lưu và khôi phục dữ liệu JSON" title="Sao lưu / Khôi phục (.json)">
-              <span data-icon="save" data-icon-class="w-4 h-4"></span>
-            </button>
-            <button type="button" onclick="openCloudSyncModal()" class="ui-btn ui-btn-secondary ui-btn-icon relative" aria-label="Cloud Sync qua GitHub Gist" title="GitHub Gist Sync">
-              <span class="cloud-sync-dot-mirror absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400" aria-hidden="true"></span>
-              <span data-icon="cloud" data-icon-class="w-4 h-4"></span>
-            </button>
             <div id="header-auth-mobile"></div>
           </div>
         </div>
 
         <!-- Row 2 on mobile / Right Controls on md+ (Locked 36px control height) -->
-        <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2">
+        <div class="flex items-center justify-between md:justify-end gap-2">
           <!-- Speech Speed Selector (Concentric nested-frame-sm) -->
           <div class="nested-frame-sm inline-flex items-center gap-0.5 ui-control-md text-xs font-semibold shrink-0" role="group" aria-label="Tốc độ đọc tiếng Anh" title="Tốc độ đọc tiếng Anh">
             <span class="px-1.5 text-[var(--text-muted)] hidden sm:inline-flex items-center" data-icon="volume2" data-icon-class="w-3.5 h-3.5"></span>
@@ -84,23 +77,17 @@
           <!-- Desktop Theme Toggle (Light / Dark / System) -->
           <div id="theme-toggle-desktop" class="hidden md:block shrink-0"></div>
 
-          <button type="button" onclick="openBackupModal()" class="hidden md:inline-flex ui-btn ui-btn-secondary ui-btn-md shrink-0" aria-label="Sao lưu và khôi phục dữ liệu JSON" title="Sao lưu / Khôi phục toàn bộ dữ liệu (.json)">
-            <span data-icon="save" data-icon-class="w-4 h-4"></span><span class="hidden xl:inline">Sao lưu</span>
-          </button>
-
-          <button type="button" id="cloud-sync-header-btn" onclick="openCloudSyncModal()" class="hidden md:inline-flex ui-btn ui-btn-secondary ui-btn-md shrink-0" aria-label="Cloud Sync qua GitHub Gist" title="Đồng bộ GitHub Secret Gist">
-            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0" aria-hidden="true"></span>
-            <span data-icon="cloud" data-icon-class="w-4 h-4"></span><span class="hidden xl:inline">Gist Sync</span>
-          </button>
-
-          <!-- Primary CTA buttons + Desktop Account -->
+          <!-- Primary CTA buttons + Desktop Account/Settings Dropdown -->
           <div class="flex items-center gap-1.5 sm:gap-2">
-            <button type="button" onclick="openGeminiModal()" class="ui-btn ui-btn-md bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white font-bold shadow-xs shrink-0">
-              <span data-icon="sparkles" data-icon-class="w-3.5 h-3.5"></span><span class="sm:hidden">Gemini</span><span class="hidden sm:inline">Nhập từ Gemini</span>
+            <button type="button" onclick="openGeminiModal()" class="ui-btn ui-btn-md bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white font-semibold shadow-xs shrink-0">
+              <span data-icon="sparkles" data-icon-class="w-4 h-4"></span>
+              <span class="sm:hidden">Gemini</span>
+              <span class="hidden sm:inline">Nhập từ Gemini</span>
             </button>
 
             <button type="button" onclick="openImportModal('single')" class="ui-btn ui-btn-secondary ui-btn-md text-[var(--accent-brand-text)] border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)] hover:opacity-90 shrink-0">
-              <span data-icon="plus" data-icon-class="w-3.5 h-3.5"></span><span>Thêm từ</span>
+              <span data-icon="plus" data-icon-class="w-4 h-4"></span>
+              <span>Thêm từ</span>
             </button>
 
             <div id="header-auth-desktop" class="hidden md:block shrink-0"></div>
@@ -108,57 +95,60 @@
         </div>
       </div>
 
-      <!-- 6 Main Tabs -->
-      <nav class="flex items-center gap-1.5 mt-3 overflow-x-auto pb-1 -mx-1 px-1" role="tablist" aria-label="Các mục học tập chính">
-        <button type="button" role="tab" aria-selected="true" aria-controls="tab-dashboard" onclick="switchMainTab('dashboard')" data-tab="dashboard" class="main-tab-btn ui-btn ui-btn-md shrink-0">
-          <span aria-hidden="true">📊</span><span>Tổng quan</span>
+      <!-- 6 Main Tabs (Single-row smooth horizontal scroll on mobile, monochrome Lucide icons) -->
+      <nav class="flex flex-nowrap items-center gap-1.5 mt-3 overflow-x-auto pb-1 -mx-1 px-1" role="tablist" aria-label="Các mục học tập chính">
+        <button type="button" role="tab" aria-selected="true" aria-controls="tab-dashboard" onclick="switchMainTab('dashboard')" data-tab="dashboard" class="main-tab-btn ui-btn ui-btn-md shrink-0 whitespace-nowrap">
+          <span data-icon="layoutDashboard" data-icon-class="w-4 h-4"></span><span>Tổng quan</span>
         </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="tab-daily" onclick="switchMainTab('daily')" data-tab="daily" class="main-tab-btn ui-btn ui-btn-md shrink-0">
-          <span aria-hidden="true">🔥</span><span>Kỷ luật hôm nay</span>
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-daily" onclick="switchMainTab('daily')" data-tab="daily" class="main-tab-btn ui-btn ui-btn-md shrink-0 whitespace-nowrap">
+          <span data-icon="flame" data-icon-class="w-4 h-4"></span><span>Kỷ luật hôm nay</span>
           <span id="nav-daily-badge" class="eb-badge eb-badge-sm eb-badge-warning num">0/4</span>
         </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="tab-vocab" onclick="switchMainTab('vocab')" data-tab="vocab" class="main-tab-btn ui-btn ui-btn-md shrink-0">
-          <span aria-hidden="true">📚</span><span>Từ vựng</span>
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-vocab" onclick="switchMainTab('vocab')" data-tab="vocab" class="main-tab-btn ui-btn ui-btn-md shrink-0 whitespace-nowrap">
+          <span data-icon="bookOpen" data-icon-class="w-4 h-4"></span><span>Từ vựng</span>
           <span id="nav-vocab-count" class="eb-badge eb-badge-sm eb-badge-neutral num">0</span>
         </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="tab-grammar" onclick="switchMainTab('grammar')" data-tab="grammar" class="main-tab-btn ui-btn ui-btn-md shrink-0">
-          <span aria-hidden="true">🛠️</span><span>Ngữ pháp &amp; Sửa lỗi</span>
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-grammar" onclick="switchMainTab('grammar')" data-tab="grammar" class="main-tab-btn ui-btn ui-btn-md shrink-0 whitespace-nowrap">
+          <span data-icon="wrench" data-icon-class="w-4 h-4"></span><span>Ngữ pháp &amp; Sửa lỗi</span>
         </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="tab-quiz" onclick="switchMainTab('quiz')" data-tab="quiz" class="main-tab-btn ui-btn ui-btn-md shrink-0">
-          <span aria-hidden="true">⚡</span><span>Luyện tập</span>
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-quiz" onclick="switchMainTab('quiz')" data-tab="quiz" class="main-tab-btn ui-btn ui-btn-md shrink-0 whitespace-nowrap">
+          <span data-icon="zap" data-icon-class="w-4 h-4"></span><span>Luyện tập</span>
         </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="tab-speaking" onclick="switchMainTab('speaking')" data-tab="speaking" class="main-tab-btn ui-btn ui-btn-md shrink-0">
-          <span aria-hidden="true">🎙️</span><span>Luyện nói</span>
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-speaking" onclick="switchMainTab('speaking')" data-tab="speaking" class="main-tab-btn ui-btn ui-btn-md shrink-0 whitespace-nowrap">
+          <span data-icon="mic" data-icon-class="w-4 h-4"></span><span>Luyện nói</span>
         </button>
       </nav>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 page-container py-5 sm:py-6">
+  <main class="flex-1 page-container py-4 sm:py-6">
     <div id="session-expired-banner" class="hidden mb-4"></div>
 
     <!-- ==================== TAB 1: TỔNG QUAN (DASHBOARD) ==================== -->
     <section id="tab-dashboard" role="tabpanel" class="tab-panel animate-fade-in">
       <div id="dashboard-skeleton-slot" class="hidden"></div>
-      <div id="dashboard-content" class="space-y-6">
-        <!-- Welcome Banner -->
-        <div class="rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-600 text-white p-5 sm:p-7 shadow-md">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div class="min-w-0 space-y-2">
+      <div id="dashboard-content" class="space-y-4 sm:space-y-6">
+        <!-- Welcome Banner (Compact on mobile, single streak location) -->
+        <div class="rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-600 text-white p-4 sm:p-6 shadow-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-5">
+            <div class="min-w-0 space-y-1.5 sm:space-y-2">
               <div class="eb-badge eb-badge-glass">
-                <span>🔥 Chuỗi học tập:</span>
+                <span data-icon="flame" data-icon-class="w-3.5 h-3.5"></span>
+                <span>Chuỗi học tập:</span>
                 <span id="dash-streak" class="num">0 ngày kỷ luật</span>
               </div>
               <h2 id="dash-greeting" class="type-h1 text-white">Chào bạn! Sẵn sàng luyện giao tiếp hôm nay chưa?</h2>
-              <p class="text-xs sm:text-sm text-indigo-100 measure leading-relaxed">
+              <p class="text-xs sm:text-sm text-indigo-100 measure leading-relaxed hidden sm:block">
                 Toàn bộ từ vựng và ngữ pháp ở đây đều đã được lọc gọn, tự nhiên, dùng ngay cho đời sống tại Đà Nẵng và môi trường làm việc IT.
               </p>
             </div>
-            <div class="shrink-0 bg-white/15 backdrop-blur-xs rounded-2xl p-4 min-w-[168px] text-center border border-white/15">
+            <div class="shrink-0 bg-white/15 backdrop-blur-xs rounded-xl sm:rounded-2xl px-4 py-3 sm:p-4 sm:min-w-[164px] flex sm:flex-col items-center justify-between sm:justify-center text-left sm:text-center border border-white/15 gap-3 sm:gap-0.5">
               <div class="text-xs text-indigo-100 font-medium">Tiến độ thuộc từ</div>
-              <div id="dash-percent" class="text-3xl font-extrabold num mt-0.5">0%</div>
-              <div id="dash-fraction" class="text-xs text-indigo-100 num mt-0.5">0 / 0 từ</div>
+              <div class="flex sm:flex-col items-baseline sm:items-center gap-2 sm:gap-0.5">
+                <div id="dash-percent" class="text-2xl sm:text-3xl font-extrabold num">0%</div>
+                <div id="dash-fraction" class="text-xs text-indigo-100 num">0 / 0 từ</div>
+              </div>
             </div>
           </div>
         </div>
@@ -166,94 +156,94 @@
         <!-- Daily Discipline Widget -->
         <div id="dash-daily-widget"></div>
 
-        <!-- Stat Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div class="ui-card p-4">
+        <!-- KPI Stat Cards (Compact 2-col on mobile, 4-col on lg+) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          <div class="ui-card p-3.5 sm:p-4">
             <div class="type-caption font-semibold">Tổng số từ vựng</div>
             <div id="stat-total" class="text-2xl font-extrabold num mt-1">0</div>
             <div id="stat-custom" class="text-[11px] text-[var(--accent-brand-text)] font-medium mt-1 num">0 từ trong kho</div>
           </div>
 
-          <div class="ui-card p-4">
+          <div class="ui-card p-3.5 sm:p-4">
             <div class="type-caption font-semibold">Đã thuộc</div>
             <div id="stat-mastered" class="text-2xl font-extrabold num text-emerald-600 dark:text-emerald-400 mt-1">0</div>
-            <div class="text-[11px] text-[var(--text-muted)] mt-1">Tiếp tục giữ phong độ!</div>
+            <div class="text-[11px] text-[var(--text-muted)] mt-1">Tiếp tục giữ phong độ</div>
           </div>
 
-          <div class="ui-card p-4">
+          <div class="ui-card p-3.5 sm:p-4">
             <div class="type-caption font-semibold">Cần ôn lại</div>
-            <div id="stat-review" class="text-2xl font-extrabold num text-amber-500 mt-1">0</div>
+            <div id="stat-review" class="text-2xl font-extrabold num text-amber-600 dark:text-amber-400 mt-1">0</div>
             <div class="text-[11px] text-[var(--text-muted)] mt-1">Ưu tiên lật Flashcard</div>
           </div>
 
-          <div class="ui-card p-4">
+          <div class="ui-card p-3.5 sm:p-4">
             <div class="type-caption font-semibold">Luyện tập</div>
             <div id="stat-quiz-acc" class="text-2xl font-extrabold num text-indigo-600 dark:text-indigo-400 mt-1">—</div>
             <div id="stat-quiz-sessions" class="text-[11px] text-[var(--text-muted)] mt-1 num">0 lượt hoàn thành</div>
           </div>
         </div>
 
-        <!-- Grammar & Mistakes Summary Strip -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <button type="button" onclick="switchMainTab('grammar'); setGrammarSubTab('core');" class="ui-card text-left w-full hover:border-indigo-400 dark:hover:border-indigo-500 p-4 flex items-center justify-between transition active:scale-[0.99]">
-            <div>
-              <div class="type-caption font-semibold">Ngữ pháp cốt lõi</div>
+        <!-- Grammar & Mistakes Summary Strip (2 cols on both Mobile & Desktop) -->
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
+          <button type="button" onclick="switchMainTab('grammar'); setGrammarSubTab('core');" class="ui-card text-left w-full hover:border-[var(--accent-brand-border)] p-3.5 sm:p-4 flex items-center justify-between gap-2 transition active:scale-[0.99]">
+            <div class="min-w-0">
+              <div class="type-caption font-semibold truncate">Ngữ pháp cốt lõi</div>
               <div id="stat-grammar-count" class="type-h2 num mt-0.5">0 chủ điểm</div>
             </div>
-            <span class="text-2xl" aria-hidden="true">💡</span>
+            <span class="w-9 h-9 rounded-xl bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)] flex items-center justify-center shrink-0" data-icon="lightbulb" data-icon-class="w-4 h-4"></span>
           </button>
-          <button type="button" onclick="switchMainTab('grammar'); setGrammarSubTab('mistakes');" class="ui-card text-left w-full hover:border-rose-400 dark:hover:border-rose-500 p-4 flex items-center justify-between transition active:scale-[0.99]">
-            <div>
-              <div class="type-caption font-semibold">Sổ tay Sửa lỗi Việt → Anh</div>
+          <button type="button" onclick="switchMainTab('grammar'); setGrammarSubTab('mistakes');" class="ui-card text-left w-full hover:border-[var(--semantic-danger-border)] p-3.5 sm:p-4 flex items-center justify-between gap-2 transition active:scale-[0.99]">
+            <div class="min-w-0">
+              <div class="type-caption font-semibold truncate">Sổ tay Sửa lỗi</div>
               <div id="stat-mistakes-count" class="type-h2 num mt-0.5">0 lỗi</div>
             </div>
-            <span class="text-2xl" aria-hidden="true">🚨</span>
+            <span class="w-9 h-9 rounded-xl bg-[var(--semantic-danger-soft)] text-[var(--semantic-danger-text)] flex items-center justify-center shrink-0" data-icon="alertTriangle" data-icon-class="w-4 h-4"></span>
           </button>
         </div>
 
-        <!-- Quick Actions -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <button type="button" onclick="openGeminiModal()" class="text-left p-4 rounded-2xl bg-gradient-to-br from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white shadow-sm transition active:scale-[0.98]">
-            <div class="text-xl mb-1.5" aria-hidden="true">✨</div>
-            <div class="font-bold text-sm">Nhập nhanh từ Gemini</div>
-            <div class="text-xs text-indigo-100 mt-0.5">1 câu lệnh → Nạp từ, ngữ pháp, lỗi</div>
+        <!-- Quick Actions (3 balanced cards — no duplicate Gemini CTA) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
+          <button type="button" onclick="quickStudyUnmastered()" class="ui-card text-left p-3.5 sm:p-4 hover:border-[var(--accent-brand-border)] transition active:scale-[0.98] flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2">
+            <span class="w-9 h-9 rounded-xl bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)] flex items-center justify-center shrink-0" data-icon="layers" data-icon-class="w-4 h-4"></span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm">Ôn từ chưa thuộc</div>
+              <div class="type-caption mt-0.5">Mở ngay Flashcard 3D</div>
+            </div>
           </button>
 
-          <button type="button" onclick="quickStudyUnmastered()" class="ui-card text-left p-4 hover:border-indigo-400 dark:hover:border-indigo-500 transition active:scale-[0.98]">
-            <div class="text-xl mb-1.5" aria-hidden="true">🃏</div>
-            <div class="font-bold text-sm">Ôn từ chưa thuộc</div>
-            <div class="type-caption mt-0.5">Mở ngay Flashcard 3D</div>
+          <button type="button" onclick="switchMainTab('quiz'); setQuizMode('spotFix');" class="ui-card text-left p-3.5 sm:p-4 hover:border-[var(--accent-brand-border)] transition active:scale-[0.98] flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2">
+            <span class="w-9 h-9 rounded-xl bg-[var(--semantic-warning-soft)] text-[var(--semantic-warning-text)] flex items-center justify-center shrink-0" data-icon="target" data-icon-class="w-4 h-4"></span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm">Làm bài sửa lỗi nhanh</div>
+              <div class="type-caption mt-0.5">Sửa lỗi Việt–Anh thực chiến</div>
+            </div>
           </button>
 
-          <button type="button" onclick="switchMainTab('quiz'); setQuizMode('spotFix');" class="ui-card text-left p-4 hover:border-indigo-400 dark:hover:border-indigo-500 transition active:scale-[0.98]">
-            <div class="text-xl mb-1.5" aria-hidden="true">🎯</div>
-            <div class="font-bold text-sm">Làm bài sửa lỗi nhanh</div>
-            <div class="type-caption mt-0.5">Sửa lỗi Việt–Anh thực chiến</div>
-          </button>
-
-          <button type="button" onclick="switchMainTab('speaking')" class="ui-card text-left p-4 hover:border-emerald-400 dark:hover:border-emerald-500 transition active:scale-[0.98]">
-            <div class="text-xl mb-1.5" aria-hidden="true">🎙️</div>
-            <div class="font-bold text-sm">Luyện nói hôm nay</div>
-            <div class="type-caption mt-0.5">10 chủ đề + bấm giờ 60s/90s</div>
+          <button type="button" onclick="switchMainTab('speaking')" class="ui-card text-left p-3.5 sm:p-4 hover:border-[var(--semantic-success-border)] transition active:scale-[0.98] flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2">
+            <span class="w-9 h-9 rounded-xl bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)] flex items-center justify-center shrink-0" data-icon="mic" data-icon-class="w-4 h-4"></span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm">Luyện nói hôm nay</div>
+              <div class="type-caption mt-0.5">Studio 10 chủ đề + bấm giờ</div>
+            </div>
           </button>
         </div>
 
         <!-- Category Progress Bars -->
         <div class="ui-card p-4 sm:p-5">
-          <h3 class="type-h3 mb-4">Tiến độ theo chủ đề giao tiếp</h3>
-          <div id="dash-category-bars" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4"></div>
+          <h3 class="type-h3 mb-3.5">Tiến độ theo chủ đề giao tiếp</h3>
+          <div id="dash-category-bars" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3.5"></div>
         </div>
       </div>
     </section>
 
     <!-- ==================== TAB DAILY ==================== -->
-    <section id="tab-daily" role="tabpanel" class="tab-panel hidden animate-fade-in space-y-6"></section>
+    <section id="tab-daily" role="tabpanel" class="tab-panel hidden animate-fade-in space-y-5"></section>
 
     <!-- ==================== TAB 2: TỪ VỰNG ==================== -->
-    <section id="tab-vocab" role="tabpanel" class="tab-panel hidden animate-fade-in space-y-5">
-      <div class="ui-card p-4 space-y-3.5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div class="relative flex-1 max-w-md">
+    <section id="tab-vocab" role="tabpanel" class="tab-panel hidden animate-fade-in space-y-4 sm:space-y-5">
+      <div id="vocab-filter-card" class="ui-card p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+          <div class="relative flex-1 min-w-0 lg:min-w-[280px]">
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" data-icon="search" data-icon-class="w-4 h-4"></span>
             <input
               id="vocab-search"
@@ -265,58 +255,72 @@
             />
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="vocab-status-filter" aria-label="Lọc từ vựng theo trạng thái" onchange="onVocabFilterChange()" class="ui-select w-auto text-xs font-semibold">
+          <div class="flex flex-wrap items-center gap-2 shrink-0 w-full lg:w-auto">
+            <select id="vocab-status-filter" aria-label="Lọc từ vựng theo trạng thái" onchange="onVocabFilterChange()" class="ui-select w-full sm:w-auto text-xs font-semibold">
               <option value="all">Trạng thái: Tất cả</option>
               <option value="unmastered">Chưa thuộc (Mới + Cần ôn)</option>
               <option value="new">Chưa học</option>
               <option value="review">Cần ôn lại</option>
               <option value="mastered">Đã thuộc</option>
-              <option value="custom">✨ Mới thêm</option>
+              <option value="custom">Mới thêm</option>
             </select>
 
-            <button type="button" onclick="openGeminiModal()" class="ui-btn ui-btn-secondary ui-btn-md text-[var(--accent-brand-text)] bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)]">
-              <span data-icon="sparkles" data-icon-class="w-3.5 h-3.5"></span><span>Nhập từ Gemini</span>
-            </button>
+            <div class="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
+              <div id="vocab-density-group" class="nested-frame-sm inline-flex items-center gap-0.5 ui-control-md shrink-0" role="group" aria-label="Mật độ hiển thị thẻ từ vựng">
+                <button type="button" id="density-full-btn" aria-label="Hiển thị đầy đủ" title="Hiển thị đầy đủ" onclick="setVocabDensity('full')" class="nested-inner px-2.5 h-7 text-xs font-semibold whitespace-nowrap transition inline-flex items-center gap-1.5">
+                  <span data-icon="layoutGrid" data-icon-class="w-3.5 h-3.5 shrink-0"></span><span class="hidden sm:inline">Đầy đủ</span>
+                </button>
+                <button type="button" id="density-compact-btn" aria-label="Hiển thị gọn" title="Hiển thị gọn" onclick="setVocabDensity('compact')" class="nested-inner px-2.5 h-7 text-xs font-semibold whitespace-nowrap transition inline-flex items-center gap-1.5">
+                  <span data-icon="list" data-icon-class="w-3.5 h-3.5 shrink-0"></span><span class="hidden sm:inline">Gọn</span>
+                </button>
+              </div>
 
-            <div id="vocab-density-group" class="nested-frame-sm inline-flex items-center gap-0.5 ui-control-md" role="group" aria-label="Mật độ hiển thị thẻ từ vựng">
-              <button type="button" id="density-full-btn" onclick="setVocabDensity('full')" class="nested-inner px-2.5 h-7 text-xs font-semibold transition inline-flex items-center gap-1">
-                <span data-icon="layoutGrid" data-icon-class="w-3.5 h-3.5"></span><span>Đầy đủ</span>
-              </button>
-              <button type="button" id="density-compact-btn" onclick="setVocabDensity('compact')" class="nested-inner px-2.5 h-7 text-xs font-semibold transition inline-flex items-center gap-1">
-                <span data-icon="list" data-icon-class="w-3.5 h-3.5"></span><span>Gọn</span>
-              </button>
-            </div>
-
-            <div class="nested-frame-sm inline-flex items-center gap-0.5 ui-control-md" role="group" aria-label="Chế độ xem từ vựng">
-              <button type="button" id="mode-list-btn" onclick="setVocabMode('list')" class="nested-inner px-3 h-7 text-xs font-semibold transition">📋 Danh sách</button>
-              <button type="button" id="mode-flashcard-btn" onclick="setVocabMode('flashcard')" class="nested-inner px-3 h-7 text-xs font-semibold transition">🃏 Flashcard 3D</button>
+              <div class="nested-frame-sm inline-flex items-center gap-0.5 ui-control-md shrink-0" role="group" aria-label="Chế độ xem từ vựng">
+                <button type="button" id="mode-list-btn" aria-label="Danh sách" onclick="setVocabMode('list')" class="nested-inner px-2.5 sm:px-3 h-7 text-xs font-semibold whitespace-nowrap transition inline-flex items-center gap-1.5">
+                  <span data-icon="bookOpen" data-icon-class="w-3.5 h-3.5 shrink-0"></span><span>Danh sách</span>
+                </button>
+                <button type="button" id="mode-flashcard-btn" aria-label="Flashcard 3D" onclick="setVocabMode('flashcard')" class="nested-inner px-2.5 sm:px-3 h-7 text-xs font-semibold whitespace-nowrap transition inline-flex items-center gap-1.5">
+                  <span data-icon="layers" data-icon-class="w-3.5 h-3.5 shrink-0"></span><span>Flashcard<span class="hidden sm:inline"> 3D</span></span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <div id="vocab-categories" class="flex flex-wrap items-center gap-1.5"></div>
+        <div id="vocab-categories" class="eb-scroll-strip flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible pb-0.5 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0"></div>
       </div>
 
       <!-- Flashcard 3D View -->
       <div id="vocab-flashcard-view" class="hidden">
         <div class="max-w-2xl mx-auto">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-[var(--text-muted)] font-medium">
-            <span id="fc-counter" class="num font-semibold">Thẻ 1 / 0</span>
-            <div class="flex items-center gap-2">
-              <span class="hidden sm:inline text-[11px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1 rounded-lg">Phím tắt: Space=Lật • ←/→=Chuyển • 1=Cần ôn • 2=Đã thuộc</span>
-              <button type="button" onclick="shuffleFlashcards()" class="ui-btn ui-btn-secondary ui-btn-sm">🔀 Trộn thẻ</button>
+            <span id="fc-counter" class="num font-semibold text-[var(--text-primary)]">Thẻ 1 / 0</span>
+            <div class="flex items-center gap-2.5">
+              <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                <kbd class="ui-kbd">Space</kbd><span>Lật</span>
+                <span class="opacity-40">·</span>
+                <kbd class="ui-kbd">←</kbd><kbd class="ui-kbd">→</kbd><span>Chuyển</span>
+                <span class="opacity-40">·</span>
+                <kbd class="ui-kbd">1</kbd><span>Ôn</span>
+                <span class="opacity-40">·</span>
+                <kbd class="ui-kbd">2</kbd><span>Thuộc</span>
+              </span>
+              <button type="button" onclick="shuffleFlashcards()" class="ui-btn ui-btn-secondary ui-btn-sm">
+                <span data-icon="shuffle" data-icon-class="w-3.5 h-3.5"></span><span>Trộn thẻ</span>
+              </button>
             </div>
           </div>
 
-          <div role="button" tabindex="0" aria-label="Thẻ Flashcard 3D, nhấn để lật xem nghĩa" class="perspective-1000 w-full h-[360px] sm:h-[340px] cursor-pointer select-text rounded-2xl" onclick="flipFlashcard()" onkeydown="if(event.key==='Enter'){event.preventDefault();flipFlashcard();}">
+          <div role="button" tabindex="0" aria-label="Thẻ Flashcard 3D, nhấn để lật xem nghĩa" class="perspective-1000 w-full h-[330px] sm:h-[320px] cursor-pointer select-text rounded-2xl" onclick="flipFlashcard()" onkeydown="if(event.key==='Enter'){event.preventDefault();flipFlashcard();}">
             <div id="fc-inner" class="relative w-full h-full transform-style-3d">
-              <div class="absolute inset-0 backface-hidden ui-card rounded-2xl p-5 sm:p-8 flex flex-col justify-between">
+              <div class="absolute inset-0 backface-hidden ui-card rounded-2xl p-5 sm:p-7 flex flex-col justify-between">
                 <div class="flex items-center justify-between gap-2 min-w-0">
-                  <span id="fc-category-badge" class="eb-badge eb-badge-brand max-w-[65%]">City Life</span>
-                  <div class="flex items-center gap-1.5 shrink-0">
+                  <span id="fc-category-badge" class="eb-badge eb-badge-brand max-w-[60%]">City Life</span>
+                  <div class="flex items-center gap-2 shrink-0">
                     <span id="fc-status-badge" class="hidden eb-badge"></span>
-                    <button type="button" onclick="event.stopPropagation(); speakCurrentCard('term')" class="ui-btn ui-btn-secondary ui-btn-icon text-[var(--accent-brand-text)] bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)]" aria-label="Nghe phát âm từ hiện tại" title="Nghe phát âm">🔊</button>
+                    <button type="button" onclick="event.stopPropagation(); speakCurrentCard('term')" class="ui-btn ui-btn-secondary ui-btn-icon text-[var(--accent-brand-text)] bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)]" aria-label="Nghe phát âm từ hiện tại" title="Nghe phát âm">
+                      <span data-icon="volume2" data-icon-class="w-4 h-4"></span>
+                    </button>
                   </div>
                 </div>
 
@@ -328,13 +332,15 @@
                   </div>
                 </div>
 
-                <div class="text-center type-caption">Nhấn vào thẻ hoặc bấm Space để lật xem nghĩa ↻</div>
+                <div class="text-center type-caption">Nhấn vào thẻ hoặc bấm Space để lật xem nghĩa</div>
               </div>
 
-              <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl shadow-md p-5 sm:p-8 flex flex-col justify-between overflow-y-auto">
+              <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl shadow-md p-5 sm:p-7 flex flex-col justify-between overflow-y-auto">
                 <div class="flex items-center justify-between gap-2">
                   <span id="fc-term-back" class="text-sm font-bold text-indigo-100 eb-break-safe">commute</span>
-                  <button type="button" onclick="event.stopPropagation(); speakCurrentCard('example')" class="ui-btn ui-btn-sm bg-white/15 hover:bg-white/25 text-white shrink-0">🔊 Nghe ví dụ</button>
+                  <button type="button" onclick="event.stopPropagation(); speakCurrentCard('example')" class="ui-btn ui-btn-sm bg-white/15 hover:bg-white/25 text-white shrink-0">
+                    <span data-icon="volume2" data-icon-class="w-3.5 h-3.5"></span><span>Nghe ví dụ</span>
+                  </button>
                 </div>
 
                 <div class="my-auto space-y-3 py-2">
@@ -346,21 +352,30 @@
                     <div class="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold mb-1">Ví dụ tự nhiên</div>
                     <div id="fc-example" class="text-sm sm:text-base italic leading-relaxed text-white eb-break-safe"></div>
                   </div>
-                  <div id="fc-note-wrap" class="bg-white/15 rounded-xl px-3.5 py-2.5 text-xs text-indigo-50 eb-break-safe">
-                    <span class="font-bold">💡 Mẹo:</span> <span id="fc-note"></span>
+                  <div id="fc-note-wrap" class="bg-white/15 rounded-xl px-3.5 py-2.5 text-xs text-indigo-50 flex items-start gap-2 eb-break-safe">
+                    <span class="shrink-0 mt-0.5" data-icon="lightbulb" data-icon-class="w-3.5 h-3.5"></span>
+                    <div><span class="font-bold">Mẹo:</span> <span id="fc-note"></span></div>
                   </div>
                 </div>
 
-                <div class="text-center text-xs text-indigo-200">Nhấn để lật lại mặt trước ↻</div>
+                <div class="text-center text-xs text-indigo-200">Nhấn để lật lại mặt trước</div>
               </div>
             </div>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
-            <button type="button" onclick="prevFlashcard()" class="ui-btn ui-btn-secondary ui-btn-lg">← Trước</button>
-            <button type="button" onclick="setCardStatusCurrent('review')" class="ui-btn ui-btn-lg bg-[var(--semantic-warning-soft)] border border-[var(--semantic-warning-border)] text-[var(--semantic-warning-text)]">📌 Cần ôn (1)</button>
-            <button type="button" onclick="setCardStatusCurrent('mastered')" class="ui-btn ui-btn-accent ui-btn-lg">✓ Đã thuộc (2)</button>
-            <button type="button" onclick="nextFlashcard()" class="ui-btn ui-btn-primary ui-btn-lg">Tiếp →</button>
+            <button type="button" onclick="prevFlashcard()" class="ui-btn ui-btn-secondary ui-btn-lg">
+              <span data-icon="arrowLeft" data-icon-class="w-4 h-4"></span><span>Trước</span>
+            </button>
+            <button type="button" onclick="setCardStatusCurrent('review')" class="ui-btn ui-btn-lg bg-[var(--semantic-warning-soft)] border border-[var(--semantic-warning-border)] text-[var(--semantic-warning-text)]">
+              <span data-icon="bookmark" data-icon-class="w-4 h-4"></span><span>Cần ôn (1)</span>
+            </button>
+            <button type="button" onclick="setCardStatusCurrent('mastered')" class="ui-btn ui-btn-accent ui-btn-lg">
+              <span data-icon="check" data-icon-class="w-4 h-4"></span><span>Đã thuộc (2)</span>
+            </button>
+            <button type="button" onclick="nextFlashcard()" class="ui-btn ui-btn-primary ui-btn-lg">
+              <span>Tiếp</span><span data-icon="arrowRight" data-icon-class="w-4 h-4"></span>
+            </button>
           </div>
         </div>
       </div>
@@ -377,69 +392,91 @@
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="setGrammarSubTab('mistakes')" data-gsub="mistakes" class="grammar-sub-btn ui-btn ui-btn-md">
-            🚨 Sổ tay Sửa lỗi Việt → Anh (<span id="gsub-mistakes-count" class="num">0</span> lỗi)
+            <span data-icon="alertTriangle" data-icon-class="w-4 h-4"></span>
+            <span>Sổ tay Sửa lỗi Việt → Anh (<span id="gsub-mistakes-count" class="num">0</span> lỗi)</span>
           </button>
           <button type="button" onclick="setGrammarSubTab('core')" data-gsub="core" class="grammar-sub-btn ui-btn ui-btn-md">
-            💡 Ngữ pháp Giao tiếp Cốt lõi (<span id="gsub-grammar-count" class="num">0</span> chủ điểm)
+            <span data-icon="lightbulb" data-icon-class="w-4 h-4"></span>
+            <span>Ngữ pháp Giao tiếp Cốt lõi (<span id="gsub-grammar-count" class="num">0</span> chủ điểm)</span>
           </button>
         </div>
-        <button type="button" onclick="openGeminiModal()" class="ui-btn ui-btn-md bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white font-bold shadow-xs">
-          <span data-icon="sparkles" data-icon-class="w-3.5 h-3.5"></span><span>Nạp thêm từ Gemini</span>
+        <button type="button" onclick="openGeminiModal()" class="ui-btn ui-btn-ghost ui-btn-md text-[var(--text-secondary)]">
+          <span data-icon="sparkles" data-icon-class="w-4 h-4"></span><span>Nạp thêm từ Gemini</span>
         </button>
       </div>
       <div id="grammar-content" class="space-y-4"></div>
     </section>
 
     <!-- ==================== TAB 4: LUYỆN TẬP TƯƠNG TÁC ==================== -->
-    <section id="tab-quiz" role="tabpanel" class="tab-panel hidden animate-fade-in space-y-5">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <button type="button" onclick="setQuizMode('spotFix')" data-qmode="spotFix" class="quiz-mode-btn text-left p-4 rounded-2xl border transition">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="text-lg" aria-hidden="true">🎯</span>
-            <span id="best-spotFix" class="eb-badge eb-badge-sm eb-badge-neutral num">Chưa làm</span>
+    <section id="tab-quiz" role="tabpanel" class="tab-panel hidden animate-fade-in space-y-3.5 sm:space-y-5">
+      <!-- Unified Responsive Mode Switcher: 1-row segmented bar on Mobile, 3 cards on Desktop -->
+      <div class="nested-frame-sm grid grid-cols-3 gap-1 sm:p-0 sm:bg-transparent sm:border-0 sm:rounded-none sm:gap-3" role="group" aria-label="Chọn chế độ luyện tập">
+        <button type="button" onclick="setQuizMode('spotFix')" data-qmode="spotFix" aria-label="Sửa lỗi thực chiến" class="quiz-mode-btn">
+          <span class="sm:hidden inline-flex items-center justify-center gap-1.5 text-xs font-semibold truncate w-full">
+            <span data-icon="target" data-icon-class="w-3.5 h-3.5 shrink-0"></span>
+            <span class="truncate">Sửa lỗi</span>
+          </span>
+          <div class="hidden sm:block">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="w-8 h-8 rounded-lg bg-[var(--semantic-danger-soft)] text-[var(--semantic-danger-text)] flex items-center justify-center" data-icon="target" data-icon-class="w-4 h-4"></span>
+              <span id="best-spotFix" class="eb-badge eb-badge-sm eb-badge-neutral num">Chưa làm</span>
+            </div>
+            <div class="font-bold text-sm">Sửa lỗi thực chiến</div>
+            <div id="quiz-spotfix-desc" class="type-caption mt-0.5 num">Câu trắc nghiệm lỗi Việt–Anh</div>
           </div>
-          <div class="font-bold text-sm">Sửa lỗi thực chiến</div>
-          <div id="quiz-spotfix-desc" class="type-caption mt-0.5">Câu trắc nghiệm lỗi Việt–Anh</div>
         </button>
 
-        <button type="button" onclick="setQuizMode('gapFill')" data-qmode="gapFill" class="quiz-mode-btn text-left p-4 rounded-2xl border transition">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="text-lg" aria-hidden="true">✍️</span>
-            <span id="best-gapFill" class="eb-badge eb-badge-sm eb-badge-neutral num">Chưa làm</span>
+        <button type="button" onclick="setQuizMode('gapFill')" data-qmode="gapFill" aria-label="Điền từ vào ngữ cảnh" class="quiz-mode-btn">
+          <span class="sm:hidden inline-flex items-center justify-center gap-1.5 text-xs font-semibold truncate w-full">
+            <span data-icon="penLine" data-icon-class="w-3.5 h-3.5 shrink-0"></span>
+            <span class="truncate">Điền từ</span>
+          </span>
+          <div class="hidden sm:block">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="w-8 h-8 rounded-lg bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)] flex items-center justify-center" data-icon="penLine" data-icon-class="w-4 h-4"></span>
+              <span id="best-gapFill" class="eb-badge eb-badge-sm eb-badge-neutral num">Chưa làm</span>
+            </div>
+            <div class="font-bold text-sm">Điền từ vào ngữ cảnh</div>
+            <div id="quiz-gapfill-desc" class="type-caption mt-0.5 num">20 câu (Christina &amp; Manosh + thực tế)</div>
           </div>
-          <div class="font-bold text-sm">Điền từ vào ngữ cảnh</div>
-          <div class="type-caption mt-0.5">20 câu (Christina &amp; Manosh + thực tế)</div>
         </button>
 
-        <button type="button" onclick="setQuizMode('reflex')" data-qmode="reflex" class="quiz-mode-btn text-left p-4 rounded-2xl border transition">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="text-lg" aria-hidden="true">⚡</span>
-            <span id="best-reflex" class="eb-badge eb-badge-sm eb-badge-neutral num">Chưa làm</span>
+        <button type="button" onclick="setQuizMode('reflex')" data-qmode="reflex" aria-label="Phản xạ Từ vựng Nhanh" class="quiz-mode-btn">
+          <span class="sm:hidden inline-flex items-center justify-center gap-1.5 text-xs font-semibold truncate w-full">
+            <span data-icon="zap" data-icon-class="w-3.5 h-3.5 shrink-0"></span>
+            <span class="truncate">Phản xạ</span>
+          </span>
+          <div class="hidden sm:block">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="w-8 h-8 rounded-lg bg-[var(--semantic-warning-soft)] text-[var(--semantic-warning-text)] flex items-center justify-center" data-icon="zap" data-icon-class="w-4 h-4"></span>
+              <span id="best-reflex" class="eb-badge eb-badge-sm eb-badge-neutral num">Chưa làm</span>
+            </div>
+            <div class="font-bold text-sm">Phản xạ Từ vựng Nhanh</div>
+            <div class="type-caption mt-0.5 num">10 câu ngẫu nhiên (Anh↔Việt / Nghe)</div>
           </div>
-          <div class="font-bold text-sm">Phản xạ Từ vựng Nhanh</div>
-          <div class="type-caption mt-0.5">10 câu ngẫu nhiên (Anh↔Việt / Nghe 🔊)</div>
         </button>
       </div>
 
-      <div id="quiz-workspace" class="ui-card p-4 sm:p-6"></div>
+      <div id="quiz-workspace" class="ui-card p-3.5 sm:p-6"></div>
     </section>
 
     <!-- ==================== TAB 5: PHÒNG LUYỆN NÓI ==================== -->
-    <section id="tab-speaking" role="tabpanel" class="tab-panel hidden animate-fade-in space-y-5">
-      <div class="ui-alert ui-alert-accent p-4 rounded-2xl">
-        <div>
-          <h2 class="type-h3 text-[var(--accent-brand-text)]">🎙️ Phòng Luyện Nói (Speaking Studio — 10 chủ đề)</h2>
-          <p class="text-xs mt-1 measure opacity-90 leading-relaxed">Nhìn ý chính gợi nhớ, bấm giờ 60s hoặc 90s, nói tự nhiên không đọc kịch bản, tick từ khóa đã dùng rồi mới mở bài mẫu để so sánh.</p>
+    <section id="tab-speaking" role="tabpanel" class="tab-panel hidden animate-fade-in space-y-4">
+      <div class="ui-alert ui-alert-accent p-3.5 sm:p-4 rounded-2xl items-center">
+        <span class="w-9 h-9 rounded-xl bg-[var(--accent-brand)] text-white flex items-center justify-center shrink-0" data-icon="mic" data-icon-class="w-5 h-5"></span>
+        <div class="min-w-0">
+          <h2 class="type-h3 text-[var(--text-primary)]">Phòng Luyện Nói (Speaking Studio)</h2>
+          <p class="text-xs mt-0.5 measure text-[var(--text-secondary)] leading-relaxed">Chọn 1 chủ đề, nhìn ý chính gợi nhớ, bấm giờ 60s hoặc 90s để nói tự nhiên, tick từ khóa đã dùng rồi mới mở bài mẫu so sánh.</p>
         </div>
       </div>
-      <div id="speaking-list" class="space-y-4"></div>
+      <div id="speaking-list"></div>
     </section>
   </main>
 
   <!-- ==================== MODAL: AUTH (ĐĂNG NHẬP / ĐĂNG KÝ / QUÊN MẬT KHẨU) ==================== -->
   <div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" class="ui-modal-backdrop hidden">
-    <div class="ui-modal-panel max-w-md p-5 sm:p-6 animate-fade-in space-y-4">
-      <div class="flex items-start justify-between gap-3">
+    <div class="ui-modal-panel ui-modal-shell max-w-md animate-fade-in">
+      <div class="ui-modal-header flex items-start justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0" aria-hidden="true">E</div>
           <div>
@@ -452,188 +489,201 @@
         </button>
       </div>
 
-      <!-- Notice when Firebase env vars are not configured yet -->
-      <div id="auth-unconfigured-banner" class="hidden ui-alert ui-alert-warning">
-        <div class="space-y-1">
-          <div class="font-bold">⚠️ Chưa cấu hình Firebase (.env)</div>
-          <div>Hãy copy file <code>.env.example</code> thành <code>.env</code> và điền các biến <code>VITE_FIREBASE_*</code> để kích hoạt Đăng nhập &amp; Cloud Firestore. Trong lúc đó bạn vẫn có thể học ở chế độ khách hoặc dùng GitHub Gist Sync.</div>
-        </div>
-      </div>
-
-      <!-- Mode Switcher (Concentric nested-frame-sm) -->
-      <div class="nested-frame-sm flex gap-1 text-xs">
-        <button type="button" id="auth-tab-login" onclick="switchAuthMode('login')" class="nested-inner eb-btn-touch flex-1 h-8 font-bold transition">Đăng nhập</button>
-        <button type="button" id="auth-tab-register" onclick="switchAuthMode('register')" class="nested-inner eb-btn-touch flex-1 h-8 font-semibold transition">Đăng ký mới</button>
-      </div>
-
-      <!-- Error / Info alerts -->
-      <div id="auth-error-box" role="alert" class="hidden ui-alert ui-alert-danger font-medium eb-break-safe"></div>
-      <div id="auth-info-box" role="status" class="hidden ui-alert ui-alert-success font-medium eb-break-safe"></div>
-
-      <!-- Google Quick Sign-In -->
-      <div id="auth-google-wrap" class="space-y-3">
-        <button type="button" id="auth-google-btn" onclick="handleGoogleSignInClick()" class="ui-btn ui-btn-secondary ui-btn-lg w-full font-bold">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64z"/>
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"/>
-            <path fill="#FBBC05" d="M5.28 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.28a12 12 0 0 0 0 10.8l4-3.1z"/>
-            <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.69 1.28 6.6l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"/>
-          </svg>
-          <span>Tiếp tục với Google</span>
-        </button>
-        <div class="flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
-          <div class="h-px flex-1 bg-[var(--border-hairline)]"></div>
-          <span>hoặc dùng Email</span>
-          <div class="h-px flex-1 bg-[var(--border-hairline)]"></div>
-        </div>
-      </div>
-
-      <!-- Panel: Email Login -->
-      <form id="auth-panel-login" onsubmit="handleEmailLoginSubmit(event)" class="space-y-3" novalidate>
-        <div class="ui-field">
-          <label for="auth-login-email" class="ui-label">Email</label>
-          <input id="auth-login-email" type="email" required autocomplete="email" placeholder="ban@example.com" class="ui-input ui-input-lg" />
-        </div>
-        <div class="ui-field">
-          <div class="flex items-center justify-between">
-            <label for="auth-login-password" class="ui-label">Mật khẩu</label>
-            <button type="button" onclick="switchAuthMode('reset')" class="text-[11px] font-semibold text-[var(--accent-brand-text)] hover:underline">Quên mật khẩu?</button>
+      <div class="ui-modal-body space-y-4">
+        <div id="auth-unconfigured-banner" class="hidden ui-alert ui-alert-warning">
+          <span class="shrink-0 mt-0.5" data-icon="alertTriangle" data-icon-class="w-4 h-4"></span>
+          <div class="space-y-1">
+            <div class="font-bold">Chưa cấu hình Firebase (.env)</div>
+            <div>Hãy copy file <code>.env.example</code> thành <code>.env</code> và điền các biến <code>VITE_FIREBASE_*</code> để kích hoạt Đăng nhập &amp; Cloud Firestore. Trong lúc đó bạn vẫn có thể học ở chế độ khách hoặc dùng GitHub Gist Sync.</div>
           </div>
-          <input id="auth-login-password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••" class="ui-input ui-input-lg" />
         </div>
-        <button id="auth-login-submit" type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full font-bold">
-          Đăng nhập
-        </button>
-        <p class="type-caption text-center">
-          Dữ liệu học cũ trên máy sẽ tự động gộp vào tài khoản ở lần đăng nhập đầu tiên.
-        </p>
-      </form>
 
-      <!-- Panel: Email Register -->
-      <form id="auth-panel-register" onsubmit="handleEmailRegisterSubmit(event)" class="hidden space-y-3" novalidate>
-        <div class="ui-field">
-          <label for="auth-reg-name" class="ui-label">Tên hiển thị</label>
-          <input id="auth-reg-name" type="text" required minlength="2" maxlength="50" autocomplete="name" placeholder="VD: Tấn Hậu" class="ui-input ui-input-lg" />
+        <div class="nested-frame-sm flex gap-1 text-xs">
+          <button type="button" id="auth-tab-login" onclick="switchAuthMode('login')" class="nested-inner eb-btn-touch flex-1 h-8 font-bold transition">Đăng nhập</button>
+          <button type="button" id="auth-tab-register" onclick="switchAuthMode('register')" class="nested-inner eb-btn-touch flex-1 h-8 font-semibold transition">Đăng ký mới</button>
         </div>
-        <div class="ui-field">
-          <label for="auth-reg-email" class="ui-label">Email</label>
-          <input id="auth-reg-email" type="email" required autocomplete="email" placeholder="ban@example.com" class="ui-input ui-input-lg" />
+
+        <div id="auth-error-box" role="alert" class="hidden ui-alert ui-alert-danger font-medium eb-break-safe"></div>
+        <div id="auth-info-box" role="status" class="hidden ui-alert ui-alert-success font-medium eb-break-safe"></div>
+
+        <div id="auth-google-wrap" class="space-y-3">
+          <button type="button" id="auth-google-btn" onclick="handleGoogleSignInClick()" class="ui-btn ui-btn-secondary ui-btn-lg w-full font-bold">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.28a12 12 0 0 0 0 10.8l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.69 1.28 6.6l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"/>
+            </svg>
+            <span>Tiếp tục với Google</span>
+          </button>
+          <div class="flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
+            <div class="h-px flex-1 bg-[var(--border-hairline)]"></div>
+            <span>hoặc dùng Email</span>
+            <div class="h-px flex-1 bg-[var(--border-hairline)]"></div>
+          </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+        <form id="auth-panel-login" onsubmit="handleEmailLoginSubmit(event)" class="space-y-3" novalidate>
           <div class="ui-field">
-            <label for="auth-reg-password" class="ui-label">Mật khẩu (≥ 6 ký tự)</label>
-            <input id="auth-reg-password" type="password" required minlength="6" autocomplete="new-password" placeholder="••••••" class="ui-input ui-input-lg" />
+            <label for="auth-login-email" class="ui-label">Email</label>
+            <input id="auth-login-email" type="email" required autocomplete="email" placeholder="ban@example.com" class="ui-input ui-input-lg" />
           </div>
           <div class="ui-field">
-            <label for="auth-reg-confirm" class="ui-label">Nhập lại mật khẩu</label>
-            <input id="auth-reg-confirm" type="password" required minlength="6" autocomplete="new-password" placeholder="••••••" class="ui-input ui-input-lg" />
+            <div class="flex items-center justify-between">
+              <label for="auth-login-password" class="ui-label">Mật khẩu</label>
+              <button type="button" onclick="switchAuthMode('reset')" class="text-[11px] font-semibold text-[var(--accent-brand-text)] hover:underline">Quên mật khẩu?</button>
+            </div>
+            <input id="auth-login-password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••" class="ui-input ui-input-lg" />
           </div>
-        </div>
-        <button id="auth-reg-submit" type="submit" class="ui-btn ui-btn-lg w-full bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white font-bold">
-          Tạo tài khoản &amp; Đồng bộ ngay
-        </button>
-      </form>
+          <button id="auth-login-submit" type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full font-bold">
+            Đăng nhập
+          </button>
+          <p class="type-caption text-center">
+            Dữ liệu học cũ trên máy sẽ tự động gộp vào tài khoản ở lần đăng nhập đầu tiên.
+          </p>
+        </form>
 
-      <!-- Panel: Reset Password -->
-      <form id="auth-panel-reset" onsubmit="handlePasswordResetSubmit(event)" class="hidden space-y-3" novalidate>
-        <p class="type-caption">Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.</p>
-        <div class="ui-field">
-          <label for="auth-reset-email" class="ui-label">Email</label>
-          <input id="auth-reset-email" type="email" required autocomplete="email" placeholder="ban@example.com" class="ui-input ui-input-lg" />
-        </div>
-        <div class="flex gap-2">
-          <button type="button" onclick="switchAuthMode('login')" class="ui-btn ui-btn-secondary ui-btn-lg">← Quay lại</button>
-          <button id="auth-reset-submit" type="submit" class="ui-btn ui-btn-primary ui-btn-lg flex-1">Gửi email khôi phục</button>
-        </div>
-      </form>
+        <form id="auth-panel-register" onsubmit="handleEmailRegisterSubmit(event)" class="hidden space-y-3" novalidate>
+          <div class="ui-field">
+            <label for="auth-reg-name" class="ui-label">Tên hiển thị</label>
+            <input id="auth-reg-name" type="text" required minlength="2" maxlength="50" autocomplete="name" placeholder="VD: Tấn Hậu" class="ui-input ui-input-lg" />
+          </div>
+          <div class="ui-field">
+            <label for="auth-reg-email" class="ui-label">Email</label>
+            <input id="auth-reg-email" type="email" required autocomplete="email" placeholder="ban@example.com" class="ui-input ui-input-lg" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="ui-field">
+              <label for="auth-reg-password" class="ui-label">Mật khẩu (≥ 6 ký tự)</label>
+              <input id="auth-reg-password" type="password" required minlength="6" autocomplete="new-password" placeholder="••••••" class="ui-input ui-input-lg" />
+            </div>
+            <div class="ui-field">
+              <label for="auth-reg-confirm" class="ui-label">Nhập lại mật khẩu</label>
+              <input id="auth-reg-confirm" type="password" required minlength="6" autocomplete="new-password" placeholder="••••••" class="ui-input ui-input-lg" />
+            </div>
+          </div>
+          <button id="auth-reg-submit" type="submit" class="ui-btn ui-btn-lg w-full bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white font-bold">
+            Tạo tài khoản &amp; Đồng bộ ngay
+          </button>
+        </form>
+
+        <form id="auth-panel-reset" onsubmit="handlePasswordResetSubmit(event)" class="hidden space-y-3" novalidate>
+          <p class="type-caption">Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.</p>
+          <div class="ui-field">
+            <label for="auth-reset-email" class="ui-label">Email</label>
+            <input id="auth-reset-email" type="email" required autocomplete="email" placeholder="ban@example.com" class="ui-input ui-input-lg" />
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="switchAuthMode('login')" class="ui-btn ui-btn-secondary ui-btn-lg">
+              <span data-icon="arrowLeft" data-icon-class="w-4 h-4"></span><span>Quay lại</span>
+            </button>
+            <button id="auth-reset-submit" type="submit" class="ui-btn ui-btn-primary ui-btn-lg flex-1">Gửi email khôi phục</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
   <!-- ==================== MODAL: ACCOUNT PROFILE & LOGOUT ==================== -->
   <div id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" class="ui-modal-backdrop hidden">
-    <div class="ui-modal-panel max-w-md p-5 sm:p-6 animate-fade-in space-y-4">
-      <div class="flex items-center justify-between">
+    <div class="ui-modal-panel ui-modal-shell max-w-md animate-fade-in">
+      <div class="ui-modal-header flex items-center justify-between gap-2">
         <h3 id="account-modal-title" class="type-h3">Tài khoản của bạn</h3>
         <button type="button" onclick="closeAccountModal()" class="ui-btn ui-btn-ghost ui-btn-icon ui-btn-sm" aria-label="Đóng thông tin tài khoản">
           <span data-icon="x" data-icon-class="w-4 h-4"></span>
         </button>
       </div>
-      <div id="account-modal-body" class="space-y-4"></div>
+      <div id="account-modal-body" class="ui-modal-body space-y-4"></div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: ADD / BULK / EXPORT VOCAB ==================== -->
+  <!-- ==================== MODAL: ADD / BULK / EXPORT VOCAB (Fixed Header & Footer) ==================== -->
   <div id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" class="ui-modal-backdrop hidden">
-    <div class="ui-modal-panel max-w-lg p-5 sm:p-6 animate-fade-in space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 id="import-modal-title" class="type-h3">Quản lý Kho Từ Vựng</h3>
-        <button type="button" onclick="closeImportModal()" class="ui-btn ui-btn-ghost ui-btn-icon ui-btn-sm" aria-label="Đóng hộp thoại quản lý từ vựng">
-          <span data-icon="x" data-icon-class="w-4 h-4"></span>
-        </button>
+    <div class="ui-modal-panel ui-modal-shell max-w-lg animate-fade-in">
+      <div class="ui-modal-header space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="import-modal-title" class="type-h3">Quản lý Kho Từ Vựng</h3>
+          <button type="button" onclick="closeImportModal()" class="ui-btn ui-btn-ghost ui-btn-icon ui-btn-sm" aria-label="Đóng hộp thoại quản lý từ vựng">
+            <span data-icon="x" data-icon-class="w-4 h-4"></span>
+          </button>
+        </div>
+
+        <div class="nested-frame-sm flex gap-1 text-xs font-semibold">
+          <button type="button" id="mtab-single" onclick="switchModalTab('single')" class="nested-inner eb-btn-touch flex-1 h-8 inline-flex items-center justify-center gap-1.5 transition">
+            <span data-icon="plus" data-icon-class="w-3.5 h-3.5"></span><span>Thêm 1 từ</span>
+          </button>
+          <button type="button" id="mtab-bulk" onclick="switchModalTab('bulk')" class="nested-inner eb-btn-touch flex-1 h-8 inline-flex items-center justify-center gap-1.5 transition">
+            <span data-icon="fileSpreadsheet" data-icon-class="w-3.5 h-3.5"></span><span>Nhập Sheets</span>
+          </button>
+          <button type="button" id="mtab-export" onclick="switchModalTab('export')" class="nested-inner eb-btn-touch flex-1 h-8 inline-flex items-center justify-center gap-1.5 transition">
+            <span data-icon="upload" data-icon-class="w-3.5 h-3.5"></span><span>Xuất file</span>
+          </button>
+        </div>
       </div>
 
-      <div class="nested-frame-sm flex gap-1 text-xs font-semibold">
-        <button type="button" id="mtab-single" onclick="switchModalTab('single')" class="nested-inner eb-btn-touch flex-1 h-8 transition">+ Thêm 1 từ</button>
-        <button type="button" id="mtab-bulk" onclick="switchModalTab('bulk')" class="nested-inner eb-btn-touch flex-1 h-8 transition">📥 Nhập Sheets</button>
-        <button type="button" id="mtab-export" onclick="switchModalTab('export')" class="nested-inner eb-btn-touch flex-1 h-8 transition">📤 Xuất file</button>
-      </div>
-
-      <form id="modal-panel-single" onsubmit="handleAddSingleWord(event)" class="space-y-3" novalidate>
-        <div class="ui-field">
-          <label for="new-term" class="ui-label">Từ / Cụm từ tiếng Anh *</label>
-          <input id="new-term" required type="text" placeholder="VD: touch base" class="ui-input ui-input-lg" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
+      <!-- Panel 1: Single Word Form (Body scrolls, Footer stays fixed!) -->
+      <form id="modal-panel-single" onsubmit="handleAddSingleWord(event)" class="flex flex-col flex-1 min-h-0 overflow-hidden" novalidate>
+        <div class="ui-modal-body space-y-3">
           <div class="ui-field">
-            <label for="new-type" class="ui-label">Loại từ</label>
-            <input id="new-type" type="text" placeholder="v / n / adj / phr" class="ui-input" />
+            <label for="new-term" class="ui-label">Từ / Cụm từ tiếng Anh *</label>
+            <input id="new-term" required type="text" placeholder="VD: touch base" class="ui-input ui-input-lg" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="ui-field">
+              <label for="new-type" class="ui-label">Loại từ</label>
+              <input id="new-type" type="text" placeholder="v / n / adj / phr" class="ui-input" />
+            </div>
+            <div class="ui-field">
+              <label for="new-ipa" class="ui-label">Phiên âm (tùy chọn)</label>
+              <input id="new-ipa" type="text" placeholder="/.../" class="ui-input font-mono" />
+            </div>
           </div>
           <div class="ui-field">
-            <label for="new-ipa" class="ui-label">Phiên âm (tùy chọn)</label>
-            <input id="new-ipa" type="text" placeholder="/.../" class="ui-input font-mono" />
+            <label for="new-meaning" class="ui-label">Nghĩa tiếng Việt *</label>
+            <input id="new-meaning" required type="text" placeholder="VD: liên lạc nhanh để cập nhật tình hình" class="ui-input ui-input-lg" />
+          </div>
+          <div class="ui-field">
+            <label for="new-category" class="ui-label">Chủ đề</label>
+            <select id="new-category" class="ui-select ui-select-lg">
+              <option value="City Life & Đời sống">City Life &amp; Đời sống</option>
+              <option value="Giao thông & Đi lại">Giao thông &amp; Đi lại</option>
+              <option value="Công việc & IT hằng ngày">Công việc &amp; IT hằng ngày</option>
+              <option value="Giao tiếp Hằng ngày & Small Talk">Giao tiếp Hằng ngày &amp; Small Talk</option>
+              <option value="Thảo luận & Phản biện">Thảo luận &amp; Phản biện</option>
+              <option value="Nói đơn giản & Tự nhiên hơn">Nói đơn giản &amp; Tự nhiên hơn</option>
+            </select>
+          </div>
+          <div class="ui-field">
+            <label for="new-example" class="ui-label">Câu ví dụ</label>
+            <textarea id="new-example" rows="2" placeholder="VD: Let's touch base tomorrow morning." class="ui-textarea"></textarea>
+          </div>
+          <div class="ui-field">
+            <label for="new-note" class="ui-label">Mẹo dùng (tùy chọn)</label>
+            <input id="new-note" type="text" placeholder="VD: Hay dùng trong Slack/họp nhóm" class="ui-input" />
           </div>
         </div>
-        <div class="ui-field">
-          <label for="new-meaning" class="ui-label">Nghĩa tiếng Việt *</label>
-          <input id="new-meaning" required type="text" placeholder="VD: liên lạc nhanh để cập nhật tình hình" class="ui-input ui-input-lg" />
-        </div>
-        <div class="ui-field">
-          <label for="new-category" class="ui-label">Chủ đề</label>
-          <select id="new-category" class="ui-select ui-select-lg">
-            <option value="City Life & Đời sống">City Life &amp; Đời sống</option>
-            <option value="Giao thông & Đi lại">Giao thông &amp; Đi lại</option>
-            <option value="Công việc & IT hằng ngày">Công việc &amp; IT hằng ngày</option>
-            <option value="Giao tiếp Hằng ngày & Small Talk">Giao tiếp Hằng ngày &amp; Small Talk</option>
-            <option value="Thảo luận & Phản biện">Thảo luận &amp; Phản biện</option>
-            <option value="Nói đơn giản & Tự nhiên hơn">Nói đơn giản &amp; Tự nhiên hơn</option>
-          </select>
-        </div>
-        <div class="ui-field">
-          <label for="new-example" class="ui-label">Câu ví dụ</label>
-          <textarea id="new-example" rows="2" placeholder="VD: Let's touch base tomorrow morning." class="ui-textarea"></textarea>
-        </div>
-        <div class="ui-field">
-          <label for="new-note" class="ui-label">Mẹo dùng (tùy chọn)</label>
-          <input id="new-note" type="text" placeholder="VD: Hay dùng trong Slack/họp nhóm" class="ui-input" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
+        <div class="ui-modal-footer flex justify-end gap-2">
           <button type="button" onclick="closeImportModal()" class="ui-btn ui-btn-secondary ui-btn-md">Hủy</button>
           <button id="add-single-word-submit" type="submit" class="ui-btn ui-btn-primary ui-btn-md">Lưu từ mới</button>
         </div>
       </form>
 
-      <div id="modal-panel-bulk" class="hidden space-y-3">
-        <div class="ui-alert ui-alert-accent">
-          <div>
-            <strong>Hướng dẫn:</strong> Copy trực tiếp các cột từ <strong>Google Sheets</strong> (phân cách bằng phím <code>Tab</code>) hoặc dùng dấu <code>|</code> theo định dạng mỗi dòng:<br />
-            <code>Từ tiếng Anh | Nghĩa tiếng Việt | Ví dụ (tùy chọn) | Chủ đề (tùy chọn)</code>
+      <!-- Panel 2: Bulk Import -->
+      <div id="modal-panel-bulk" class="hidden flex-col flex-1 min-h-0 overflow-hidden">
+        <div class="ui-modal-body space-y-3">
+          <div class="ui-alert ui-alert-accent">
+            <span class="shrink-0 mt-0.5" data-icon="info" data-icon-class="w-4 h-4"></span>
+            <div>
+              <strong>Hướng dẫn:</strong> Copy trực tiếp các cột từ <strong>Google Sheets</strong> (phân cách bằng phím <code>Tab</code>) hoặc dùng dấu <code>|</code> theo định dạng mỗi dòng:<br />
+              <code>Từ tiếng Anh | Nghĩa tiếng Việt | Ví dụ (tùy chọn) | Chủ đề (tùy chọn)</code>
+            </div>
+          </div>
+          <div class="ui-field">
+            <label for="bulk-textarea" class="sr-only">Nội dung từ vựng nhập hàng loạt</label>
+            <textarea id="bulk-textarea" rows="6" oninput="updateBulkPreview()" placeholder="touch base | liên lạc nhanh cập nhật | Let's touch base on Friday. | Công việc & IT hằng ngày&#10;hang out | đi chơi tụ tập | I hang out with friends on weekends." class="ui-textarea text-xs font-mono"></textarea>
           </div>
         </div>
-        <div class="ui-field">
-          <label for="bulk-textarea" class="sr-only">Nội dung từ vựng nhập hàng loạt</label>
-          <textarea id="bulk-textarea" rows="6" oninput="updateBulkPreview()" placeholder="touch base | liên lạc nhanh cập nhật | Let's touch base on Friday. | Công việc & IT hằng ngày&#10;hang out | đi chơi tụ tập | I hang out with friends on weekends." class="ui-textarea text-xs font-mono"></textarea>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="ui-modal-footer flex flex-wrap items-center justify-between gap-2 text-xs">
           <span id="bulk-preview-count" class="font-semibold text-[var(--semantic-success-text)] num">Nhận diện: 0 từ hợp lệ</span>
           <div class="flex gap-2">
             <button type="button" onclick="closeImportModal()" class="ui-btn ui-btn-secondary ui-btn-md">Hủy</button>
@@ -642,31 +692,38 @@
         </div>
       </div>
 
-      <div id="modal-panel-export" class="hidden space-y-3">
-        <p class="type-caption measure">Tải toàn bộ kho từ vựng (bao gồm cả từ bạn tự thêm/nhập) về máy để lưu trữ hoặc mở lại bằng Google Sheets.</p>
-        <div class="grid grid-cols-2 gap-3">
-          <button type="button" onclick="exportVocab('csv')" class="ui-card-inset p-4 hover:border-emerald-500 text-center transition">
-            <div class="text-2xl mb-1" aria-hidden="true">📊</div>
-            <div class="text-xs font-bold">Xuất file CSV</div>
-            <div class="type-caption">Mở bằng Excel / Sheets</div>
-          </button>
-          <button type="button" onclick="exportVocab('json')" class="ui-card-inset p-4 hover:border-indigo-500 text-center transition">
-            <div class="text-2xl mb-1" aria-hidden="true">📦</div>
-            <div class="text-xs font-bold">Xuất file JSON</div>
-            <div class="type-caption">Sao lưu kho từ vựng</div>
-          </button>
+      <!-- Panel 3: Export -->
+      <div id="modal-panel-export" class="hidden flex-col flex-1 min-h-0 overflow-hidden">
+        <div class="ui-modal-body space-y-3">
+          <p class="type-caption measure">Tải toàn bộ kho từ vựng (bao gồm cả từ bạn tự thêm/nhập) về máy để lưu trữ hoặc mở lại bằng Google Sheets.</p>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="exportVocab('csv')" class="ui-card-inset p-4 hover:border-[var(--semantic-success-border)] text-center transition flex flex-col items-center gap-1.5">
+              <span class="w-9 h-9 rounded-xl bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)] flex items-center justify-center" data-icon="fileSpreadsheet" data-icon-class="w-4 h-4"></span>
+              <div class="text-xs font-bold">Xuất file CSV</div>
+              <div class="type-caption">Mở bằng Excel / Sheets</div>
+            </button>
+            <button type="button" onclick="exportVocab('json')" class="ui-card-inset p-4 hover:border-[var(--accent-brand-border)] text-center transition flex flex-col items-center gap-1.5">
+              <span class="w-9 h-9 rounded-xl bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)] flex items-center justify-center" data-icon="fileJson" data-icon-class="w-4 h-4"></span>
+              <div class="text-xs font-bold">Xuất file JSON</div>
+              <div class="type-caption">Sao lưu kho từ vựng</div>
+            </button>
+          </div>
+        </div>
+        <div class="ui-modal-footer flex justify-end">
+          <button type="button" onclick="closeImportModal()" class="ui-btn ui-btn-secondary ui-btn-md">Đóng</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: SMART IMPORT GEMINI ==================== -->
+  <!-- ==================== MODAL: SMART IMPORT GEMINI (Fixed Header & Footer) ==================== -->
   <div id="gemini-modal" role="dialog" aria-modal="true" aria-labelledby="gemini-modal-title" class="ui-modal-backdrop hidden">
-    <div class="ui-modal-panel max-w-2xl p-5 sm:p-6 animate-fade-in space-y-5">
-      <div class="flex items-start justify-between gap-3">
+    <div class="ui-modal-panel ui-modal-shell max-w-2xl animate-fade-in">
+      <div class="ui-modal-header flex items-start justify-between gap-3">
         <div>
           <div class="eb-badge eb-badge-brand mb-1.5">
-            <span>✨ Smart Import</span>
+            <span data-icon="sparkles" data-icon-class="w-3.5 h-3.5"></span>
+            <span>Smart Import</span>
           </div>
           <h3 id="gemini-modal-title" class="type-h2">Nhập nhanh từ Gemini (1 Câu Lệnh → 1 Lần Dán)</h3>
           <p class="type-caption mt-0.5">Tự động nạp cùng lúc Từ vựng, Ngữ pháp và Lỗi sai từ cuộc hội thoại học tập của bạn.</p>
@@ -676,178 +733,207 @@
         </button>
       </div>
 
-      <div class="nested-frame space-y-2.5 p-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="text-xs sm:text-sm font-bold">Bước 1: Copy câu lệnh mẫu này gửi vào cuối buổi học Gemini</div>
-          <button type="button" id="copy-prompt-btn" onclick="copyGeminiPrompt()" class="ui-btn ui-btn-primary ui-btn-sm">
-            <span>📋 Copy câu lệnh</span>
-          </button>
-        </div>
-        <pre id="gemini-prompt-box" class="nested-inner text-[11px] leading-relaxed bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3 text-[var(--text-secondary)] whitespace-pre-wrap max-h-36 overflow-y-auto font-mono"></pre>
-      </div>
-
-      <div class="space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <label for="gemini-json-input" class="text-xs sm:text-sm font-bold">Bước 2: Dán kết quả từ Gemini vào đây</label>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="loadSampleGeminiJson()" class="ui-btn ui-btn-secondary ui-btn-sm text-[var(--semantic-success-text)]">
-              🧪 Thử dữ liệu mẫu
-            </button>
-            <button type="button" onclick="clearGeminiInput()" class="ui-btn ui-btn-ghost ui-btn-sm">
-              Xóa ô
+      <div class="ui-modal-body space-y-5">
+        <div class="nested-frame space-y-2.5 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs sm:text-sm font-bold">Bước 1: Copy câu lệnh mẫu này gửi vào cuối buổi học Gemini</div>
+            <button type="button" id="copy-prompt-btn" onclick="copyGeminiPrompt()" class="ui-btn ui-btn-primary ui-btn-sm">
+              <span data-icon="copy" data-icon-class="w-3.5 h-3.5"></span>
+              <span>Copy câu lệnh</span>
             </button>
           </div>
+          <pre id="gemini-prompt-box" class="nested-inner text-[11px] leading-relaxed bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3 text-[var(--text-secondary)] whitespace-pre-wrap max-h-36 overflow-y-auto font-mono"></pre>
         </div>
-        <textarea
-          id="gemini-json-input"
-          rows="5"
-          oninput="parseGeminiInput()"
-          placeholder="Dán nguyên câu trả lời của Gemini (có thể dính chữ thừa hoặc ```json ... ```, app sẽ tự tách chuẩn)..."
-          class="ui-textarea text-xs font-mono"
-        ></textarea>
 
-        <div id="gemini-error-box" role="alert" class="hidden ui-alert ui-alert-danger"></div>
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="gemini-json-input" class="text-xs sm:text-sm font-bold">Bước 2: Dán kết quả từ Gemini vào đây</label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="loadSampleGeminiJson()" class="ui-btn ui-btn-secondary ui-btn-sm text-[var(--semantic-success-text)]">
+                <span data-icon="flaskConical" data-icon-class="w-3.5 h-3.5"></span><span>Thử dữ liệu mẫu</span>
+              </button>
+              <button type="button" onclick="clearGeminiInput()" class="ui-btn ui-btn-ghost ui-btn-sm">
+                Xóa ô
+              </button>
+            </div>
+          </div>
+          <textarea
+            id="gemini-json-input"
+            rows="5"
+            oninput="parseGeminiInput()"
+            placeholder="Dán nguyên câu trả lời của Gemini (có thể dính chữ thừa hoặc ```json ... ```, app sẽ tự tách chuẩn)..."
+            class="ui-textarea text-xs font-mono"
+          ></textarea>
+
+          <div id="gemini-error-box" role="alert" class="hidden ui-alert ui-alert-danger"></div>
+        </div>
+
+        <div id="gemini-preview-wrap" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold">Xem trước dữ liệu sẽ nạp (tự động bỏ qua mục trùng):</div>
+            <div id="gemini-preview-summary" class="text-xs font-bold text-[var(--semantic-success-text)] num"></div>
+          </div>
+          <div id="gemini-preview-list" class="space-y-3 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
       </div>
 
-      <div id="gemini-preview-wrap" class="hidden space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="text-xs font-bold">Xem trước dữ liệu sẽ nạp (tự động bỏ qua mục trùng):</div>
-          <div id="gemini-preview-summary" class="text-xs font-bold text-[var(--semantic-success-text)] num"></div>
-        </div>
-        <div id="gemini-preview-list" class="space-y-3 max-h-64 overflow-y-auto pr-1"></div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-hairline)]">
-        <span id="gemini-last-import" class="type-caption"></span>
+      <div class="ui-modal-footer flex flex-wrap items-center justify-between gap-2">
+        <span id="gemini-last-import" class="type-caption num"></span>
         <div class="flex items-center gap-2 ml-auto">
           <button type="button" onclick="closeGeminiModal()" class="ui-btn ui-btn-secondary ui-btn-md">Đóng</button>
           <button id="gemini-confirm-btn" type="button" disabled onclick="confirmGeminiImport()" class="ui-btn ui-btn-accent ui-btn-md">
-            ✅ Nạp vào EngBoost
+            <span data-icon="checkCircle2" data-icon-class="w-4 h-4"></span><span>Nạp vào EngBoost</span>
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: BACKUP & RESTORE ==================== -->
+  <!-- ==================== MODAL: BACKUP & RESTORE (Fixed Header & Footer) ==================== -->
   <div id="backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title" class="ui-modal-backdrop hidden">
-    <div class="ui-modal-panel max-w-md p-5 sm:p-6 animate-fade-in space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 id="backup-modal-title" class="type-h3">💾 Sao lưu &amp; Khôi phục dữ liệu</h3>
+    <div class="ui-modal-panel ui-modal-shell max-w-md animate-fade-in">
+      <div class="ui-modal-header flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-[var(--accent-brand)]" data-icon="save" data-icon-class="w-4 h-4"></span>
+          <h3 id="backup-modal-title" class="type-h3">Sao lưu &amp; Khôi phục dữ liệu</h3>
+        </div>
         <button type="button" onclick="closeBackupModal()" class="ui-btn ui-btn-ghost ui-btn-icon ui-btn-sm" aria-label="Đóng hộp thoại sao lưu">
           <span data-icon="x" data-icon-class="w-4 h-4"></span>
         </button>
       </div>
-      <p class="type-caption measure">
-        Xuất toàn bộ tiến độ học (chuỗi ngày, từ đã thuộc, từ vựng / ngữ pháp / lỗi sai đã nhập từ Gemini) ra 1 file <code>.json</code> duy nhất (không chứa Token hay mật khẩu).
-      </p>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button type="button" onclick="exportFullBackup()" class="ui-card-inset p-4 hover:border-indigo-500 text-center transition">
-          <div class="text-2xl mb-1" aria-hidden="true">⬇️</div>
-          <div class="text-xs font-bold">Tải file Sao lưu</div>
-          <div class="type-caption mt-0.5">engboost_backup.json</div>
-        </button>
-        <label class="cursor-pointer ui-card-inset p-4 hover:border-emerald-500 text-center transition block">
-          <div class="text-2xl mb-1" aria-hidden="true">⬆️</div>
-          <div class="text-xs font-bold">Khôi phục từ file</div>
-          <div class="type-caption mt-0.5">Chọn file .json đã lưu</div>
-          <input type="file" accept=".json,application/json" onchange="handleRestoreBackup(event)" class="hidden" />
-        </label>
+      <div class="ui-modal-body space-y-4">
+        <p class="type-caption measure">
+          Xuất toàn bộ tiến độ học (chuỗi ngày, từ đã thuộc, từ vựng / ngữ pháp / lỗi sai đã nhập từ Gemini) ra 1 file <code>.json</code> duy nhất (không chứa Token hay mật khẩu).
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onclick="exportFullBackup()" class="ui-card-inset p-4 hover:border-[var(--accent-brand-border)] text-center transition flex flex-col items-center gap-1.5">
+            <span class="w-9 h-9 rounded-xl bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)] flex items-center justify-center" data-icon="download" data-icon-class="w-4 h-4"></span>
+            <div class="text-xs font-bold">Tải file Sao lưu</div>
+            <div class="type-caption">engboost_backup.json</div>
+          </button>
+          <label class="cursor-pointer ui-card-inset p-4 hover:border-[var(--semantic-success-border)] text-center transition flex flex-col items-center gap-1.5">
+            <span class="w-9 h-9 rounded-xl bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)] flex items-center justify-center" data-icon="upload" data-icon-class="w-4 h-4"></span>
+            <div class="text-xs font-bold">Khôi phục từ file</div>
+            <div class="type-caption">Chọn file .json đã lưu</div>
+            <input type="file" accept=".json,application/json" onchange="handleRestoreBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+      <div class="ui-modal-footer flex justify-end">
+        <button type="button" onclick="closeBackupModal()" class="ui-btn ui-btn-secondary ui-btn-md">Đóng</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: GITHUB GIST SYNC (SECONDARY) ==================== -->
+  <!-- ==================== MODAL: GITHUB GIST SYNC (Fixed Header & Clean Action Hierarchy) ==================== -->
   <div id="cloud-sync-modal" role="dialog" aria-modal="true" aria-labelledby="cloud-sync-title" class="ui-modal-backdrop hidden">
-    <div class="ui-modal-panel max-w-lg p-5 sm:p-6 animate-fade-in space-y-4">
-      <div class="flex items-center justify-between">
+    <div class="ui-modal-panel ui-modal-shell max-w-lg animate-fade-in">
+      <div class="ui-modal-header flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span id="cloud-modal-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400" aria-hidden="true"></span>
-          <h3 id="cloud-sync-title" class="type-h3">☁️ GitHub Secret Gist Sync</h3>
+          <span id="cloud-modal-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0" aria-hidden="true"></span>
+          <span class="text-[var(--accent-brand)]" data-icon="cloud" data-icon-class="w-4 h-4"></span>
+          <h3 id="cloud-sync-title" class="type-h3">GitHub Secret Gist Sync</h3>
         </div>
         <button type="button" onclick="closeCloudSyncModal()" class="ui-btn ui-btn-ghost ui-btn-icon ui-btn-sm" aria-label="Đóng hộp thoại GitHub Gist Sync">
           <span data-icon="x" data-icon-class="w-4 h-4"></span>
         </button>
       </div>
 
-      <div class="ui-alert ui-alert-accent">
-        <div class="space-y-1">
-          <div class="font-bold">Tùy chọn đồng bộ thay thế (khi không dùng Tài khoản Firebase):</div>
-          <div>1. Tạo Classic Token trên GitHub chỉ tick duy nhất quyền <code>gist</code>.</div>
-          <div>2. Lần đầu để trống Gist ID để app tự tạo Secret Gist <code>engboost_sync_data.json</code>.</div>
-          <div>3. Nếu muốn đồng bộ tự động theo tài khoản Google/Email, hãy dùng nút <strong>Đăng nhập</strong> trên thanh tiêu đề.</div>
-        </div>
-      </div>
-
-      <div id="cloud-error-banner" role="alert" class="hidden ui-alert ui-alert-danger font-medium eb-break-safe"></div>
-
-      <div class="space-y-3">
-        <div class="ui-field">
-          <label for="cloud-token-input" class="ui-label">GitHub Personal Access Token</label>
-          <div class="flex gap-2">
-            <input id="cloud-token-input" type="password" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="ghp_xxxxxxxxxxxx hoặc github_pat_..." class="ui-input flex-1 min-w-0 text-xs" />
-            <button type="button" onclick="toggleCloudTokenVisibility()" id="cloud-token-toggle-btn" aria-pressed="false" class="ui-btn ui-btn-secondary ui-btn-md shrink-0">Hiện</button>
+      <div class="ui-modal-body space-y-4">
+        <div class="ui-alert ui-alert-accent">
+          <span class="shrink-0 mt-0.5" data-icon="info" data-icon-class="w-4 h-4"></span>
+          <div class="space-y-1">
+            <div class="font-bold">Tùy chọn đồng bộ thay thế (khi không dùng Tài khoản Firebase):</div>
+            <div>1. Tạo Classic Token trên GitHub chỉ tick duy nhất quyền <code>gist</code>.</div>
+            <div>2. Lần đầu để trống Gist ID để app tự tạo Secret Gist <code>engboost_sync_data.json</code>.</div>
+            <div>3. Nếu muốn đồng bộ tự động theo tài khoản Google/Email, hãy dùng nút <strong>Đăng nhập</strong> trên thanh tiêu đề.</div>
           </div>
         </div>
 
-        <div class="ui-field">
-          <label for="cloud-gist-id-input" class="ui-label">Gist ID</label>
-          <div class="flex gap-2">
-            <input id="cloud-gist-id-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Để trống nếu là lần đầu kết nối" class="ui-input flex-1 min-w-0 text-xs font-mono" />
-            <button type="button" onclick="copyCloudGistId()" class="ui-btn ui-btn-secondary ui-btn-md shrink-0">📋 Copy</button>
+        <div id="cloud-error-banner" role="alert" class="hidden ui-alert ui-alert-danger font-medium eb-break-safe"></div>
+
+        <div class="space-y-3">
+          <div class="ui-field">
+            <label for="cloud-token-input" class="ui-label">GitHub Personal Access Token</label>
+            <div class="flex gap-2">
+              <input id="cloud-token-input" type="password" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="ghp_xxxxxxxxxxxx hoặc github_pat_..." class="ui-input flex-1 min-w-0 text-xs" />
+              <button type="button" onclick="toggleCloudTokenVisibility()" id="cloud-token-toggle-btn" aria-pressed="false" class="ui-btn ui-btn-secondary ui-btn-md shrink-0">Hiện</button>
+            </div>
           </div>
+
+          <div class="ui-field">
+            <label for="cloud-gist-id-input" class="ui-label">Gist ID</label>
+            <div class="flex gap-2">
+              <input id="cloud-gist-id-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Để trống nếu là lần đầu kết nối" class="ui-input flex-1 min-w-0 text-xs font-mono" />
+              <button type="button" onclick="copyCloudGistId()" class="ui-btn ui-btn-secondary ui-btn-md shrink-0">
+                <span data-icon="copy" data-icon-class="w-3.5 h-3.5"></span><span>Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <label for="cloud-auto-sync-toggle" class="ui-card-inset flex items-center justify-between gap-3 p-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold">Tự động đồng bộ Gist (Auto-sync)</div>
+              <div class="type-caption">Tự đẩy lên sau 5s khi có thay đổi và tự kéo về khi mở app</div>
+            </div>
+            <input id="cloud-auto-sync-toggle" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded shrink-0" onchange="onCloudAutoSyncToggle()" />
+          </label>
         </div>
 
-        <label for="cloud-auto-sync-toggle" class="ui-card-inset flex items-center justify-between gap-3 p-3 cursor-pointer">
-          <div>
-            <div class="text-xs font-bold">Tự động đồng bộ Gist (Auto-sync)</div>
-            <div class="type-caption">Tự đẩy lên sau 5s khi có thay đổi và tự kéo về khi mở app</div>
-          </div>
-          <input id="cloud-auto-sync-toggle" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded shrink-0" onchange="onCloudAutoSyncToggle()" />
-        </label>
+        <div id="cloud-token-check-result" class="text-[11px] text-center hidden px-3 py-2 rounded-lg bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] eb-break-safe"></div>
+
+        <div id="cloud-last-synced-text" class="type-caption text-center num">
+          Chưa đồng bộ Gist lần nào
+        </div>
       </div>
 
-      <div id="cloud-token-check-result" class="text-[11px] text-center hidden px-3 py-2 rounded-lg bg-[var(--bg-surface-subtle)] eb-break-safe"></div>
+      <!-- Clear 3-Tier Button Hierarchy: 1 Primary -> 3 Compact Secondary -> 1 Subtle Danger -->
+      <div class="ui-modal-footer space-y-2.5">
+        <button type="button" id="cloud-connect-btn" onclick="connectAndSyncCloud()" class="ui-btn ui-btn-primary ui-btn-lg w-full font-bold">
+          <span data-icon="link" data-icon-class="w-4 h-4"></span>
+          <span>Kết nối &amp; Đồng bộ ngay</span>
+        </button>
 
-      <div id="cloud-last-synced-text" class="type-caption text-center">
-        Chưa đồng bộ Gist lần nào
-      </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="cloud-check-btn" onclick="checkCloudToken()" class="ui-btn ui-btn-secondary ui-btn-sm">
+            <span data-icon="search" data-icon-class="w-3.5 h-3.5"></span>
+            <span class="truncate">Kiểm tra</span>
+          </button>
+          <button type="button" id="cloud-pull-btn" onclick="pullFromCloud(true)" class="ui-btn ui-btn-secondary ui-btn-sm text-[var(--semantic-success-text)]">
+            <span data-icon="download" data-icon-class="w-3.5 h-3.5"></span>
+            <span class="truncate">Kéo (Pull)</span>
+          </button>
+          <button type="button" id="cloud-push-btn" onclick="pushToCloud(true)" class="ui-btn ui-btn-secondary ui-btn-sm text-[var(--accent-brand-text)]">
+            <span data-icon="upload" data-icon-class="w-3.5 h-3.5"></span>
+            <span class="truncate">Đẩy (Push)</span>
+          </button>
+        </div>
 
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button type="button" id="cloud-connect-btn" onclick="connectAndSyncCloud()" class="ui-btn ui-btn-primary ui-btn-lg col-span-2 font-bold">
-          🔗 Kết nối &amp; Đồng bộ ngay
-        </button>
-        <button type="button" id="cloud-check-btn" onclick="checkCloudToken()" class="ui-btn ui-btn-secondary ui-btn-md col-span-2">
-          🔍 Kiểm tra Token &amp; Quyền gist
-        </button>
-        <button type="button" id="cloud-pull-btn" onclick="pullFromCloud(true)" class="ui-btn ui-btn-secondary ui-btn-md text-[var(--semantic-success-text)]">
-          ⬇️ Kéo từ Cloud (Pull)
-        </button>
-        <button type="button" id="cloud-push-btn" onclick="pushToCloud(true)" class="ui-btn ui-btn-secondary ui-btn-md text-[var(--accent-brand-text)]">
-          ⬆️ Đẩy lên Cloud (Push)
-        </button>
-        <button type="button" onclick="disconnectCloudSync()" class="ui-btn ui-btn-danger ui-btn-md col-span-2">
-          Ngắt kết nối
-        </button>
+        <div class="pt-1 border-t border-[var(--border-hairline)] flex justify-center">
+          <button type="button" onclick="disconnectCloudSync()" class="ui-btn ui-btn-ghost ui-btn-sm text-[var(--semantic-danger-text)] hover:bg-[var(--semantic-danger-soft)]">
+            <span data-icon="unplug" data-icon-class="w-3.5 h-3.5"></span>
+            <span>Ngắt kết nối Gist</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- ==================== MODAL: SYNC / OUTBOX DETAILS ==================== -->
   <div id="sync-queue-modal" role="dialog" aria-modal="true" aria-labelledby="sync-queue-title" class="ui-modal-backdrop hidden">
-    <div class="ui-modal-panel max-w-lg p-5 sm:p-6 animate-fade-in space-y-4">
-      <div class="flex items-center justify-between">
+    <div class="ui-modal-panel ui-modal-shell max-w-lg animate-fade-in">
+      <div class="ui-modal-header flex items-center justify-between gap-2">
         <h3 id="sync-queue-title" class="type-h3">Trạng thái mạng &amp; Hàng đợi đồng bộ</h3>
         <button type="button" onclick="closeSyncQueueModal()" class="ui-btn ui-btn-ghost ui-btn-icon ui-btn-sm" aria-label="Đóng bảng hàng đợi đồng bộ">
           <span data-icon="x" data-icon-class="w-4 h-4"></span>
         </button>
       </div>
-      <div id="sync-queue-modal-body" class="space-y-4"></div>
+      <div id="sync-queue-modal-body" class="ui-modal-body space-y-4"></div>
     </div>
   </div>
 
-  <footer class="mt-auto py-5 px-4 text-center type-caption border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-    EngBoost • Lộ trình Giao tiếp Thực chiến (132+ từ vựng cốt lõi, Sửa lỗi Việt–Anh &amp; Phòng Luyện Nói)
+  <footer class="mt-auto py-4 px-4 text-center type-caption border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+    <span id="footer-vocab-summary" class="num">EngBoost • Lộ trình Giao tiếp Thực chiến</span>
   </footer>
 
   <script type="module" src="/src/main.ts"></script>

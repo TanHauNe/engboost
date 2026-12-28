@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../utils/helpers';
+import { ICONS, iconSvg, type IconName } from '../../utils/icons';
 
 export type ToastVariant = 'neutral' | 'success' | 'warning' | 'danger';
 
@@ -27,17 +28,76 @@ export function ensureToastProvider(): HTMLElement {
 
 function inferVariant(icon: string, explicit?: ToastVariant): ToastVariant {
   if (explicit) return explicit;
-  if (icon === '❌' || icon === '🚨') return 'danger';
-  if (icon === '⚠️') return 'warning';
-  if (icon === '✅' || icon === '🎉' || icon === '🏆') return 'success';
+  if (icon === '❌' || icon === '🚨' || icon === 'alertCircle' || icon === 'xCircle') return 'danger';
+  if (icon === '⚠️' || icon === 'alertTriangle' || icon === 'wifiOff' || icon === '📴') return 'warning';
+  if (icon === '✅' || icon === '🎉' || icon === '🏆' || icon === 'checkCircle2' || icon === 'trophy' || icon === 'sparkles') {
+    return 'success';
+  }
   return 'neutral';
 }
 
-export function showToast(msg: string, icon = '✅', options: ToastOptions = {}): void {
+function resolveToastIcon(icon: string, variant: ToastVariant): IconName {
+  if (icon in ICONS) return icon as IconName;
+  const legacyMap: Record<string, IconName> = {
+    '✅': 'checkCircle2',
+    '🎉': 'sparkles',
+    '🏆': 'trophy',
+    '⚠️': 'alertTriangle',
+    '❌': 'alertCircle',
+    '🚨': 'alertCircle',
+    '🗑️': 'trash2',
+    '✨': 'sparkles',
+    '🔊': 'volume2',
+    '📋': 'copy',
+    '🧪': 'flaskConical',
+    '💾': 'save',
+    '📤': 'upload',
+    '📥': 'download',
+    '⬆️': 'upload',
+    '⬇️': 'download',
+    '☁️': 'cloud',
+    '🔌': 'unplug',
+    '📴': 'wifiOff',
+    '🔥': 'flame',
+    '⚡': 'zap',
+    '✍️': 'penLine',
+    '🎙️': 'mic',
+    '⏱️': 'clock',
+    '⏰': 'clock',
+    '📅': 'calendar',
+    '📌': 'bookmark',
+    '🔀': 'shuffle',
+    '🃏': 'layers',
+    '👋': 'user',
+    '💪': 'zap'
+  };
+  if (icon in legacyMap) return legacyMap[icon];
+  if (variant === 'danger') return 'alertCircle';
+  if (variant === 'warning') return 'alertTriangle';
+  if (variant === 'success') return 'checkCircle2';
+  return 'info';
+}
+
+function getToastIconColorClass(variant: ToastVariant): string {
+  switch (variant) {
+    case 'success':
+      return 'text-emerald-400';
+    case 'warning':
+      return 'text-amber-400';
+    case 'danger':
+      return 'text-rose-400';
+    default:
+      return 'text-indigo-400';
+  }
+}
+
+export function showToast(msg: string, icon = 'checkCircle2', options: ToastOptions = {}): void {
   const viewport = ensureToastProvider();
   const variant = inferVariant(icon, options.variant);
+  const iconName = resolveToastIcon(icon, variant);
+  const iconColorCls = getToastIconColorClass(variant);
 
-  // Also keep legacy #toast hidden if present in DOM
+  // Keep legacy #toast hidden if present in DOM
   const legacyToast = document.getElementById('toast');
   if (legacyToast) {
     legacyToast.classList.add('hidden');
@@ -53,7 +113,7 @@ export function showToast(msg: string, icon = '✅', options: ToastOptions = {})
 
   const bodyHtml = `
     <div class="flex items-center gap-2.5 min-w-0">
-      <span aria-hidden="true" class="shrink-0">${escapeHtml(icon)}</span>
+      <span aria-hidden="true" class="shrink-0 ${iconColorCls}">${iconSvg(iconName, 'w-4 h-4')}</span>
       <span class="eb-break-safe">${escapeHtml(String(msg ?? ''))}</span>
     </div>
   `;

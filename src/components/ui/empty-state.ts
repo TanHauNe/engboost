@@ -13,10 +13,8 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState(props: EmptyStateProps): string {
-  const { icon, emoji, title, description, actions = [], className } = props;
-  const media = icon
-    ? `<div class="w-11 h-11 rounded-2xl bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-muted)] flex items-center justify-center mx-auto">${iconSvg(icon, 'w-5 h-5')}</div>`
-    : `<div class="text-3xl" aria-hidden="true">${escapeHtml(emoji || '📭')}</div>`;
+  const { icon = 'inbox', title, description, actions = [], className } = props;
+  const media = `<div class="w-11 h-11 rounded-2xl bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-muted)] flex items-center justify-center mx-auto">${iconSvg(icon, 'w-5 h-5')}</div>`;
 
   const actionsHtml =
     actions.length > 0

@@ -31,6 +31,43 @@ import {
 export const LEGACY_STORAGE_KEY = 'engboost_v2_state';
 export const GUEST_STORAGE_KEY = 'engboost_v2_state_guest';
 export const VOCAB_PAGE_SIZE = 24;
+export const VOCAB_PAGE_SIZE_MOBILE = 12;
+
+/**
+ * Pure helper: formats remaining time in the current local day cleanly.
+ * Shows exact minutes when under 1 hour (never "Còn ~0h").
+ */
+export function formatTimeLeftToday(now: Date = new Date()): string {
+  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  const remainingMins = Math.max(1, Math.ceil((endOfDay.getTime() - now.getTime()) / 60_000));
+  if (remainingMins < 60) {
+    return `Còn ${remainingMins} phút`;
+  }
+  const hours = Math.floor(remainingMins / 60);
+  const mins = remainingMins % 60;
+  return mins === 0 ? `Còn ${hours} giờ` : `Còn ${hours}h ${mins}p`;
+}
+
+/**
+ * Normalizes a stored best-score label ("9/10") so its denominator always aligns
+ * with the live question count of that quiz mode when available.
+ */
+export function formatBestScoreForMode(rawLabel: string | null | undefined, expectedTotal: number): string {
+  if (!rawLabel || !rawLabel.trim()) return 'Chưa làm';
+  const match = rawLabel.trim().match(/^(\d+)\s*\/\s*(\d+)(.*)$/);
+  if (!match) return `Tốt nhất: ${rawLabel.trim()}`;
+  const score = Number(match[1]);
+  const storedTotal = Number(match[2]);
+  const suffix = (match[3] || '').trim();
+  if (!Number.isFinite(score) || !Number.isFinite(storedTotal) || storedTotal <= 0) {
+    return 'Chưa làm';
+  }
+  if (expectedTotal > 0 && storedTotal !== expectedTotal && !suffix) {
+    const clampedScore = Math.min(score, expectedTotal);
+    return `Tốt nhất: ${clampedScore}/${expectedTotal}`;
+  }
+  return suffix ? `Tốt nhất: ${score}/${storedTotal} ${suffix}` : `Tốt nhất: ${score}/${storedTotal}`;
+}
 
 const SOURCE_ONLY_NOTE_PATTERNS = [
   /^nhập từ gemini\.?$/i,

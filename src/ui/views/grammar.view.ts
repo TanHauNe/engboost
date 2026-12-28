@@ -2,6 +2,7 @@ import { EmptyState } from '../../components/ui';
 import { getAllGrammar, getAllMistakes } from '../../core/state-ops';
 import { appStore } from '../../store/app.store';
 import { escapeAttr, escapeHtml } from '../../utils/helpers';
+import { iconSvg } from '../../utils/icons';
 
 let grammarSubTab: 'mistakes' | 'core' = 'mistakes';
 
@@ -21,7 +22,7 @@ export function deleteCustomMistake(id: string): void {
       applyOptimistic: (draft) => {
         draft.customMistakes = draft.customMistakes.filter((m) => m.id !== id);
       },
-      successToast: { message: 'Đã xóa lỗi sai!', icon: '🗑️' },
+      successToast: { message: 'Đã xóa lỗi sai!', icon: 'trash2' },
       onRetry: run
     });
   };
@@ -40,7 +41,7 @@ export function deleteCustomGrammar(id: string): void {
       applyOptimistic: (draft) => {
         draft.customGrammar = draft.customGrammar.filter((g) => g.id !== id);
       },
-      successToast: { message: 'Đã xóa mục ngữ pháp!', icon: '🗑️' },
+      successToast: { message: 'Đã xóa mục ngữ pháp!', icon: 'trash2' },
       onRetry: run
     });
   };
@@ -72,7 +73,7 @@ export function renderGrammarSection(): void {
   if (grammarSubTab === 'mistakes') {
     if (allMistakes.length === 0) {
       container.innerHTML = EmptyState({
-        emoji: '🚨',
+        icon: 'alertTriangle',
         title: 'Chưa có lỗi sai nào trong tài khoản này',
         description: 'Nạp lỗi sai từ buổi học Gemini hoặc nạp bộ 16 lỗi Việt → Anh có sẵn.',
         actions: [
@@ -83,36 +84,55 @@ export function renderGrammarSection(): void {
       return;
     }
     container.innerHTML = `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
         ${allMistakes
           .map((m, i) => {
             const isCustom = Boolean(m.id);
             const isUserAdded = Boolean(m.id && !m.id.startsWith('base_m_'));
+            const numLabel = `LỖI #${String(i + 1).padStart(2, '0')}`;
             return `
-            <article class="eb-card border ${isUserAdded ? 'border-indigo-300 dark:border-indigo-800' : 'border-slate-200/80 dark:border-slate-800'} p-4 sm:p-5 flex flex-col justify-between">
+            <article class="ui-card ${isUserAdded ? 'border-[var(--accent-brand-border)]' : ''} p-4 sm:p-5 flex flex-col justify-between h-full">
               <div>
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div class="flex items-center gap-2">
-                    <span class="eb-badge eb-badge-sm eb-badge-neutral">Lỗi #${i + 1}</span>
-                    ${isUserAdded ? '<span class="eb-badge eb-badge-sm eb-badge-brand">✨ Mới thêm</span>' : ''}
+                <div class="flex items-center justify-between gap-2 mb-3.5">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="eb-badge eb-badge-sm eb-badge-neutral num tracking-wide uppercase">${numLabel}</span>
+                    ${isUserAdded ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]">Mới</span>' : ''}
                   </div>
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="speakText('${escapeAttr(m.right)}')" class="eb-btn-touch inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition">🔊 Nghe câu đúng</button>
-                    ${isCustom && m.id ? `<button type="button" onclick="deleteCustomMistake('${escapeAttr(m.id)}')" class="w-9 h-9 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950 text-slate-400 hover:text-rose-600 flex items-center justify-center text-xs transition" aria-label="Xóa lỗi sai này" title="Xóa">🗑️</button>` : ''}
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="speakText('${escapeAttr(m.right)}')" class="ui-btn ui-btn-secondary ui-btn-sm text-[var(--semantic-success-text)]">
+                      ${iconSvg('volume2', 'w-3.5 h-3.5 shrink-0')}
+                      <span>Nghe câu đúng</span>
+                    </button>
+                    ${
+                      isCustom && m.id
+                        ? `<button type="button" onclick="deleteCustomMistake('${escapeAttr(m.id)}')" class="ui-btn ui-btn-ghost ui-btn-icon ui-btn-sm text-[var(--text-muted)] hover:text-rose-500" aria-label="Xóa lỗi sai ${numLabel}" title="Xóa">${iconSvg('trash2', 'w-3.5 h-3.5')}</button>`
+                        : ''
+                    }
                   </div>
                 </div>
-                <div class="space-y-2 mb-3">
-                  <div class="flex items-start gap-2 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-100 dark:border-rose-900 text-sm">
-                    <span class="shrink-0" aria-hidden="true">❌</span>
-                    <span class="text-rose-800 dark:text-rose-300 line-through font-medium eb-break-safe">${escapeHtml(m.wrong)}</span>
+
+                <div class="space-y-2 mb-3.5">
+                  <div class="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-[var(--semantic-danger-soft)]/70 border border-[var(--semantic-danger-border)]/70 text-[13px]">
+                    <span class="shrink-0 mt-0.5 text-[var(--semantic-danger-text)] opacity-85" aria-hidden="true">${iconSvg('xCircle', 'w-4 h-4')}</span>
+                    <span class="text-[var(--semantic-danger-text)]/90 line-through decoration-rose-500/60 font-medium leading-relaxed eb-break-safe">${escapeHtml(m.wrong)}</span>
                   </div>
-                  <div class="flex items-start gap-2 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900 text-sm">
-                    <span class="shrink-0" aria-hidden="true">✅</span>
-                    <span class="text-emerald-900 dark:text-emerald-200 font-bold eb-break-safe">${escapeHtml(m.right)}</span>
+                  <div class="flex items-start gap-2.5 px-3 py-3 rounded-xl bg-[var(--semantic-success-soft)] border border-[var(--semantic-success-border)] text-sm">
+                    <span class="shrink-0 mt-0.5 text-[var(--semantic-success-text)]" aria-hidden="true">${iconSvg('checkCircle2', 'w-4 h-4')}</span>
+                    <span class="text-[var(--text-primary)] font-semibold leading-relaxed eb-break-safe">${escapeHtml(m.right)}</span>
                   </div>
                 </div>
               </div>
-              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3 eb-break-safe">💡 ${escapeHtml(m.tip || m.reason || '')}</p>
+
+              ${
+                m.tip || m.reason
+                  ? `
+                <div class="mt-auto pt-3 border-t border-[var(--border-hairline)] flex items-start gap-2 text-xs leading-relaxed text-[var(--text-secondary)] eb-break-safe">
+                  <span class="shrink-0 mt-0.5 text-[var(--accent-brand-text)]">${iconSvg('lightbulb', 'w-3.5 h-3.5')}</span>
+                  <span>${escapeHtml(m.tip || m.reason || '')}</span>
+                </div>
+              `
+                  : ''
+              }
             </article>
           `;
           })
@@ -122,7 +142,7 @@ export function renderGrammarSection(): void {
   } else {
     if (allGrammar.length === 0) {
       container.innerHTML = EmptyState({
-        emoji: '💡',
+        icon: 'lightbulb',
         title: 'Chưa có điểm ngữ pháp nào trong tài khoản này',
         description: 'Nạp điểm ngữ pháp từ Gemini hoặc nạp bộ 6 chủ điểm cốt lõi có sẵn.',
         actions: [
@@ -133,7 +153,7 @@ export function renderGrammarSection(): void {
       return;
     }
     container.innerHTML = `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
         ${allGrammar
           .map((g) => {
             const isCustom = Boolean(g.id);
@@ -141,37 +161,45 @@ export function renderGrammarSection(): void {
             const rulesHtml = (g.rules || [])
               .map((r) => {
                 if (typeof r === 'string') {
-                  return `<li class="text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 eb-break-safe">• ${escapeHtml(r)}</li>`;
+                  return `<li class="text-xs sm:text-[13px] leading-relaxed bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-xl px-3 py-2 text-[var(--text-primary)] eb-break-safe">• ${escapeHtml(r)}</li>`;
                 }
-                return `<li class="text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 eb-break-safe">
-                  <strong class="text-indigo-700 dark:text-indigo-300">${escapeHtml(r.pattern)}</strong>${r.explanation ? `: ${escapeHtml(r.explanation)}` : ''}
-                  ${r.example ? `<div class="italic text-slate-500 dark:text-slate-400 mt-0.5">"${escapeHtml(r.example)}"</div>` : ''}
+                return `<li class="text-xs sm:text-[13px] leading-relaxed bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-xl px-3 py-2 text-[var(--text-primary)] eb-break-safe">
+                  <strong class="text-[var(--accent-brand-text)]">${escapeHtml(r.pattern)}</strong>${r.explanation ? `: ${escapeHtml(r.explanation)}` : ''}
+                  ${r.example ? `<div class="italic text-[var(--text-muted)] mt-0.5">"${escapeHtml(r.example)}"</div>` : ''}
                 </li>`;
               })
               .join('');
             return `
-            <article class="eb-card border ${isUserAdded ? 'border-indigo-300 dark:border-indigo-800' : 'border-slate-200/80 dark:border-slate-800'} p-4 sm:p-5 flex flex-col justify-between">
+            <article class="ui-card ${isUserAdded ? 'border-[var(--accent-brand-border)]' : ''} p-4 sm:p-5 flex flex-col justify-between h-full">
               <div>
                 <div class="flex items-start justify-between gap-2 mb-1.5">
                   <div class="min-w-0">
-                    ${isUserAdded ? `<div class="flex flex-wrap items-center gap-1.5 mb-1.5"><span class="eb-badge eb-badge-sm eb-badge-brand">✨ Mới thêm</span>${g.tag ? `<span class="eb-badge eb-badge-sm eb-badge-neutral">${escapeHtml(g.tag)}</span>` : ''}</div>` : ''}
-                    <h3 class="text-base font-extrabold eb-break-safe">${escapeHtml(g.title)}</h3>
+                    ${
+                      isUserAdded
+                        ? `<div class="flex flex-wrap items-center gap-1.5 mb-1.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]">Mới</span>${g.tag ? `<span class="eb-badge eb-badge-sm eb-badge-neutral">${escapeHtml(g.tag)}</span>` : ''}</div>`
+                        : ''
+                    }
+                    <h3 class="type-h3 eb-break-safe">${escapeHtml(g.title)}</h3>
                   </div>
-                  ${isCustom && g.id ? `<button type="button" onclick="deleteCustomGrammar('${escapeAttr(g.id)}')" class="w-9 h-9 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950 text-slate-400 hover:text-rose-600 flex items-center justify-center text-xs transition shrink-0" aria-label="Xóa mục ngữ pháp này" title="Xóa">🗑️</button>` : ''}
+                  ${
+                    isCustom && g.id
+                      ? `<button type="button" onclick="deleteCustomGrammar('${escapeAttr(g.id)}')" class="ui-btn ui-btn-ghost ui-btn-icon ui-btn-sm text-[var(--text-muted)] hover:text-rose-500 shrink-0" aria-label="Xóa mục ngữ pháp ${escapeAttr(g.title)}" title="Xóa">${iconSvg('trash2', 'w-3.5 h-3.5')}</button>`
+                      : ''
+                  }
                 </div>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-3 eb-break-safe">${escapeHtml(g.desc || g.summary || '')}</p>
+                <p class="text-xs sm:text-sm text-[var(--text-secondary)] mb-3.5 leading-relaxed eb-break-safe">${escapeHtml(g.desc || g.summary || '')}</p>
                 <ul class="space-y-2 mb-4">${rulesHtml}</ul>
               </div>
               ${
                 g.example
                   ? `
-                <div class="bg-indigo-50/70 dark:bg-indigo-950/40 rounded-xl p-3 flex items-start justify-between gap-2">
-                  <p class="text-xs sm:text-sm font-medium text-indigo-950 dark:text-indigo-200 italic eb-break-safe">"${escapeHtml(g.example)}"</p>
-                  <button type="button" onclick="speakText('${escapeAttr(g.example)}')" class="shrink-0 w-9 h-9 rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shadow-xs" aria-label="Nghe câu ví dụ ngữ pháp" title="Nghe ví dụ">🔊</button>
+                <div class="mt-auto border-l-2 border-[var(--accent-brand)] pl-3 py-1 flex items-start justify-between gap-2">
+                  <p class="text-xs sm:text-sm font-medium text-[var(--text-secondary)] italic eb-break-safe">"${escapeHtml(g.example)}"</p>
+                  <button type="button" onclick="speakText('${escapeAttr(g.example)}')" class="ui-btn ui-btn-ghost ui-btn-icon ui-btn-sm text-[var(--accent-brand)] shrink-0" aria-label="Nghe câu ví dụ ngữ pháp" title="Nghe ví dụ">${iconSvg('volume2', 'w-4 h-4')}</button>
                 </div>
               `
                   : g.tip
-                    ? `<div class="bg-amber-50/80 dark:bg-amber-950/30 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-200 eb-break-safe">💡 ${escapeHtml(g.tip)}</div>`
+                    ? `<div class="mt-auto pt-3 border-t border-[var(--border-hairline)] flex items-start gap-2 text-xs text-[var(--text-secondary)] eb-break-safe"><span class="shrink-0 mt-0.5 text-[var(--accent-brand-text)]">${iconSvg('lightbulb', 'w-3.5 h-3.5')}</span><span>${escapeHtml(g.tip)}</span></div>`
                     : ''
               }
             </article>

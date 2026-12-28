@@ -5,7 +5,16 @@ import {
   mountThemeToggles,
   showToast
 } from './components/ui';
-import { getAllVocab, getDailyDoneCount } from './core/state-ops';
+import {
+  formatBestScoreForMode,
+  getAllGrammar,
+  getAllMistakes,
+  getAllSpeaking,
+  getAllSpotFixQuestions,
+  getAllVocab,
+  getDailyDoneCount
+} from './core/state-ops';
+import { GAP_FILL_DIALOGUE, GAP_FILL_PRACTICAL } from './data/curriculum';
 import { syncLegacyDarkModeIfUnset, useTheme, type ThemeMode } from './hooks/use-theme';
 import { sessionIsolation } from './services/account-isolation';
 import { subscribeAuthState } from './services/auth.service';
@@ -31,6 +40,7 @@ import { appStore, registerReAuthPromptHandler, type MainTab } from './store/app
 import {
   closeAccountModal,
   closeAuthModal,
+  closeHeaderMenu,
   handleAccountSyncNow,
   handleEmailLoginSubmit,
   handleEmailRegisterSubmit,
@@ -42,7 +52,8 @@ import {
   openAuthModal,
   renderAccountModalContent,
   renderHeaderAuthUI,
-  switchAuthMode
+  switchAuthMode,
+  toggleHeaderMenu
 } from './ui/auth-modal';
 import {
   clearGeminiInput,
@@ -67,6 +78,7 @@ import {
 } from './ui/modals';
 import {
   answerDailyQuiz,
+  closeDailyReminderPopover,
   completeDailyGrammarStep,
   completeDailySpeakingStep,
   downloadDailyCalendarReminder,
@@ -74,8 +86,8 @@ import {
   nextDailyQuiz,
   rateDailyWord,
   renderDailyTab,
-  resetDailySpeakTimer,
   resetDailyRuntime,
+  resetDailySpeakTimer,
   restartDailyQuiz,
   selectDailyVocab,
   setDailyReminderTime,
@@ -85,6 +97,8 @@ import {
   startDailySessionClock,
   stopDailySessionClock,
   stopDailySpeakTimer,
+  syncDailyActiveStepToNextIncomplete,
+  toggleDailyReminderPopover,
   toggleDailySessionClock,
   toggleDailySpeakKeyword,
   toggleDailySpeakTimer,
@@ -121,7 +135,9 @@ import {
 import {
   renderSpeakingSection,
   resetSpeakingTimer,
+  selectSpeakingCard,
   setSpeakingDuration,
+  stepSpeakingCard,
   stopAllSpeakingTimers,
   toggleSpeakingKeyword,
   toggleSpeakingTimer
@@ -132,9 +148,11 @@ import {
   initVocabKeyboardShortcuts,
   loadMoreVocab,
   nextFlashcard,
+  nextVocabPage,
   onVocabFilterChange,
   prepareQuickStudyUnmastered,
   prevFlashcard,
+  prevVocabPage,
   renderVocabSection,
   resetVocabFilters,
   resetVocabRuntime,
@@ -214,12 +232,12 @@ function setSpeechRate(rate: number): void {
   );
   applySpeechRateUI();
   renderCurrentTab();
-  showToast(`Tốc độ đọc: ${safeRate}x`, '🔊');
+  showToast(`Tốc độ đọc: ${safeRate}x`, 'volume2');
 }
 
 function speakText(text: string): void {
   speakRaw(text, appStore.getState().appState.speechRate || 1.0, (reason) => {
-    showToast(reason, '⚠️', { durationMs: 4200 });
+    showToast(reason, 'alertTriangle', { durationMs: 4200, variant: 'warning' });
   });
 }
 
@@ -238,7 +256,7 @@ function updateGlobalCounters(): void {
   const navDaily = document.getElementById('nav-daily-badge');
   if (navDaily) {
     const doneCount = getDailyDoneCount(appStore.getState().ensureTodayRecord());
-    navDaily.textContent = doneCount === 4 ? '✓ 4/4' : `${doneCount}/4`;
+    navDaily.textContent = `${doneCount}/4`;
     navDaily.className =
       doneCount === 4
         ? 'eb-badge eb-badge-sm eb-badge-solid-success num'
@@ -247,16 +265,30 @@ function updateGlobalCounters(): void {
           : 'eb-badge eb-badge-sm eb-badge-warning num';
   }
 
+  const expectedTotals: Record<'spotFix' | 'gapFill' | 'reflex', number> = {
+    spotFix: getAllSpotFixQuestions(appState).length,
+    gapFill: GAP_FILL_DIALOGUE.items.length + GAP_FILL_PRACTICAL.length,
+    reflex: 10
+  };
+
   (['spotFix', 'gapFill', 'reflex'] as const).forEach((m) => {
     const badge = document.getElementById(`best-${m}`);
     if (badge) {
       const val = appState.bestScores[m];
-      badge.textContent = val ? `Tốt nhất: ${val}` : 'Chưa làm';
+      badge.textContent = formatBestScoreForMode(val, expectedTotals[m]);
       badge.className = val
         ? 'eb-badge eb-badge-sm eb-badge-success num'
         : 'eb-badge eb-badge-sm eb-badge-neutral num';
     }
   });
+
+  const footerEl = document.getElementById('footer-vocab-summary');
+  if (footerEl) {
+    const grammarCount = getAllGrammar(appState).length;
+    const mistakeCount = getAllMistakes(appState).length;
+    const speakingCount = getAllSpeaking(appState).length;
+    footerEl.textContent = `EngBoost • Lộ trình Giao tiếp Thực chiến (${all.length} từ vựng, ${grammarCount} ngữ pháp, ${mistakeCount} lỗi Việt–Anh & ${speakingCount} chủ đề nói)`;
+  }
 }
 
 function renderCurrentTab(): void {
@@ -271,12 +303,17 @@ function renderCurrentTab(): void {
 
 function switchMainTab(tab: MainTab): void {
   const prevTab = appStore.getState().currentTab;
+  closeHeaderMenu(false);
   if (prevTab === 'daily' && tab !== 'daily') {
     stopDailySessionClock(false);
     stopDailySpeakTimer();
+    closeDailyReminderPopover(false);
   }
   if (prevTab === 'speaking' && tab !== 'speaking') {
     stopAllSpeakingTimers();
+  }
+  if (tab === 'daily' && prevTab !== 'daily') {
+    syncDailyActiveStepToNextIncomplete();
   }
 
   appStore.getState().setCurrentTab(tab);
@@ -288,8 +325,8 @@ function switchMainTab(tab: MainTab): void {
     const active = btn.dataset.tab === tab;
     btn.setAttribute('aria-selected', String(active));
     btn.className = active
-      ? 'main-tab-btn ui-btn ui-btn-primary ui-btn-md shrink-0'
-      : 'main-tab-btn ui-btn ui-btn-ghost ui-btn-md shrink-0';
+      ? 'main-tab-btn ui-btn ui-btn-primary ui-btn-md shrink-0 whitespace-nowrap'
+      : 'main-tab-btn ui-btn ui-btn-ghost ui-btn-md shrink-0 whitespace-nowrap';
   });
 
   updateGlobalCounters();
@@ -311,7 +348,7 @@ function quickStudyUnmastered(): void {
   prepareQuickStudyUnmastered();
   switchMainTab('vocab');
   shuffleFlashcards(false);
-  showToast('Bắt đầu ôn Flashcard các từ chưa thuộc!', '🃏');
+  showToast('Bắt đầu ôn Flashcard các từ chưa thuộc!', 'layers');
 }
 
 const globalHandlers = {
@@ -330,7 +367,9 @@ const globalHandlers = {
   openDailyProgram,
   quickStudyUnmastered,
 
-  // Auth & Account
+  // Auth & Account & Header Dropdown
+  toggleHeaderMenu,
+  closeHeaderMenu,
   openAuthModal,
   closeAuthModal,
   switchAuthMode,
@@ -345,6 +384,8 @@ const globalHandlers = {
   handleLogoutClick,
 
   // Daily
+  toggleDailyReminderPopover,
+  closeDailyReminderPopover,
   setDailyStep,
   startDailySessionClock,
   toggleDailySessionClock,
@@ -369,6 +410,8 @@ const globalHandlers = {
   setVocabDensity,
   setVocabMode,
   toggleVocabCardExpand,
+  prevVocabPage,
+  nextVocabPage,
   loadMoreVocab,
   showAllVocab,
   resetVocabFilters,
@@ -407,6 +450,8 @@ const globalHandlers = {
   nextReflex,
 
   // Speaking
+  selectSpeakingCard,
+  stepSpeakingCard,
   toggleSpeakingKeyword,
   setSpeakingDuration,
   toggleSpeakingTimer,
@@ -494,6 +539,7 @@ function bootstrap(): void {
 
     if (authChanged) {
       renderHeaderAuthUI();
+      updateCloudModalUI();
       renderAccountModalContent();
     }
     if (syncUiChanged) {
@@ -510,6 +556,7 @@ function bootstrap(): void {
   appStore.getState().ensureTodayRecord();
   applySpeechRateUI();
   renderHeaderAuthUI();
+  updateCloudModalUI();
   renderNetworkSyncUI();
   updateGlobalCounters();
   switchMainTab('dashboard');
@@ -517,6 +564,7 @@ function bootstrap(): void {
   subscribeAuthState((user) => {
     void appStore.getState().handleAuthUserChanged(user).then(() => {
       renderHeaderAuthUI();
+      updateCloudModalUI();
       renderNetworkSyncUI();
       renderAccountModalContent();
       applySpeechRateUI();

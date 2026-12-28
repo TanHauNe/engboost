@@ -60,13 +60,15 @@
 }
 
 @layer components {
-  /* Navigation Tab Bar */
-  nav[role='tablist'] {
+  /* Navigation Tab Bar & Horizontal Scroll Strips */
+  nav[role='tablist'],
+  .eb-scroll-strip {
     scrollbar-width: none;
     -ms-overflow-style: none;
     -webkit-overflow-scrolling: touch;
   }
-  nav[role='tablist']::-webkit-scrollbar {
+  nav[role='tablist']::-webkit-scrollbar,
+  .eb-scroll-strip::-webkit-scrollbar {
     display: none;
   }
 

@@ -9,6 +9,7 @@ import { GEMINI_PROMPT_TEMPLATE, SAMPLE_GEMINI_JSON } from '../data/curriculum';
 import { AddWordFormSchema, BackupFileSchema, sanitizeState } from '../schemas/app.schema';
 import { appStore } from '../store/app.store';
 import { copyToClipboard, downloadTextFile, escapeHtml, getTodayKey } from '../utils/helpers';
+import { iconSvg } from '../utils/icons';
 import { setButtonLoading, setFieldError } from '../components/ui';
 import { closeModal, openModal, showToast } from './ui-kit';
 import { resetDailyRuntime } from './views/daily.view';
@@ -33,13 +34,16 @@ export function switchModalTab(tab: 'single' | 'bulk' | 'export'): void {
   (['single', 'bulk', 'export'] as const).forEach((t) => {
     const panel = document.getElementById(`modal-panel-${t}`);
     const btn = document.getElementById(`mtab-${t}`);
-    panel?.classList.toggle('hidden', t !== tab);
+    if (panel) {
+      panel.classList.toggle('hidden', t !== tab);
+      panel.classList.toggle('flex', t === tab);
+    }
     if (btn) {
       btn.setAttribute('aria-pressed', String(t === tab));
       btn.className =
         t === tab
-          ? 'nested-inner eb-btn-touch flex-1 h-8 bg-[var(--bg-surface)] text-[var(--accent-brand)] shadow-xs transition font-bold'
-          : 'nested-inner eb-btn-touch flex-1 h-8 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition font-semibold';
+          ? 'nested-inner eb-btn-touch flex-1 h-8 inline-flex items-center justify-center gap-1.5 bg-[var(--bg-surface)] text-[var(--accent-brand)] shadow-xs transition font-bold'
+          : 'nested-inner eb-btn-touch flex-1 h-8 inline-flex items-center justify-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition font-semibold';
     }
   });
 }
@@ -205,13 +209,13 @@ export async function copyGeminiPrompt(): Promise<void> {
   const ok = await copyToClipboard(GEMINI_PROMPT_TEMPLATE);
   const btn = document.getElementById('copy-prompt-btn');
   if (ok) {
-    if (btn) btn.innerHTML = '<span>✅ Đã copy!</span>';
-    showToast('Đã copy câu lệnh mẫu! Dán vào Gemini ngay nhé.', '📋');
+    if (btn) btn.innerHTML = `${iconSvg('check', 'w-3.5 h-3.5')}<span>Đã copy!</span>`;
+    showToast('Đã copy câu lệnh mẫu! Dán vào Gemini ngay nhé.', 'copy', { variant: 'success' });
     window.setTimeout(() => {
-      if (btn) btn.innerHTML = '<span>📋 Copy câu lệnh</span>';
+      if (btn) btn.innerHTML = `${iconSvg('copy', 'w-3.5 h-3.5')}<span>Copy câu lệnh</span>`;
     }, 2000);
   } else {
-    showToast('Không thể copy tự động, bạn bôi đen copy thủ công nhé.', '⚠️');
+    showToast('Không thể copy tự động, bạn bôi đen copy thủ công nhé.', 'alertTriangle', { variant: 'warning' });
   }
 }
 
@@ -219,7 +223,7 @@ export function loadSampleGeminiJson(): void {
   const input = document.getElementById('gemini-json-input') as HTMLTextAreaElement | null;
   if (input) input.value = SAMPLE_GEMINI_JSON;
   parseGeminiInput();
-  showToast('Đã điền dữ liệu mẫu để bạn xem trước!', '🧪');
+  showToast('Đã điền dữ liệu mẫu để bạn xem trước!', 'flaskConical');
 }
 
 export function clearGeminiInput(): void {
@@ -250,7 +254,7 @@ export function parseGeminiInput(): void {
     renderGeminiPreview();
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Định dạng JSON không hợp lệ';
-    errBox.textContent = `⚠️ Chưa đọc được JSON: ${msg}. Hãy kiểm tra xem bạn đã copy trọn vẹn khối \`\`\`json ... \`\`\` từ Gemini chưa nhé!`;
+    errBox.innerHTML = `<span class="shrink-0 mt-0.5">${iconSvg('alertCircle', 'w-4 h-4')}</span><span>Chưa đọc được JSON: ${escapeHtml(msg)}. Hãy kiểm tra xem bạn đã copy trọn vẹn khối \`\`\`json ... \`\`\` từ Gemini chưa nhé!</span>`;
     errBox.classList.remove('hidden');
     prevWrap.classList.add('hidden');
     confirmBtn.disabled = true;
@@ -291,17 +295,17 @@ function renderGeminiPreview(): void {
   let html = '';
 
   if (geminiParsed.vocab.length > 0) {
-    html += `<div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-1.5">
-      <div class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">📚 Từ vựng (${geminiParsed.vocab.length})</div>
+    html += `<div class="rounded-xl border border-[var(--border-hairline)] p-3 space-y-1.5">
+      <div class="text-xs font-extrabold text-[var(--accent-brand-text)] flex items-center gap-1.5 num">${iconSvg('bookOpen', 'w-3.5 h-3.5')}<span>Từ vựng (${geminiParsed.vocab.length})</span></div>
       ${geminiParsed.vocab
         .map(
           (v, i) => `
-        <label class="flex items-start gap-2.5 text-xs cursor-pointer p-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60">
+        <label class="flex items-start gap-2.5 text-xs cursor-pointer p-1.5 rounded-lg hover:bg-[var(--bg-surface-subtle)]">
           <input type="checkbox" ${v.selected ? 'checked' : ''} onchange="toggleGeminiItem('vocab', ${i})" class="mt-0.5 rounded accent-indigo-600" />
           <div class="flex-1 min-w-0 eb-break-safe space-y-1">
             <div>
               <span class="font-bold">${escapeHtml(v.term)}</span>
-              <span class="text-slate-500 dark:text-slate-400"> — ${escapeHtml(v.meaning)}</span>
+              <span class="text-[var(--text-muted)]"> — ${escapeHtml(v.meaning)}</span>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="eb-badge eb-badge-sm eb-badge-neutral">${escapeHtml(v.category)}</span>
@@ -316,16 +320,16 @@ function renderGeminiPreview(): void {
   }
 
   if (geminiParsed.grammar.length > 0) {
-    html += `<div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-1.5">
-      <div class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">💡 Ngữ pháp (${geminiParsed.grammar.length})</div>
+    html += `<div class="rounded-xl border border-[var(--border-hairline)] p-3 space-y-1.5">
+      <div class="text-xs font-extrabold text-[var(--semantic-success-text)] flex items-center gap-1.5 num">${iconSvg('lightbulb', 'w-3.5 h-3.5')}<span>Ngữ pháp (${geminiParsed.grammar.length})</span></div>
       ${geminiParsed.grammar
         .map(
           (g, i) => `
-        <label class="flex items-start gap-2.5 text-xs cursor-pointer p-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60">
+        <label class="flex items-start gap-2.5 text-xs cursor-pointer p-1.5 rounded-lg hover:bg-[var(--bg-surface-subtle)]">
           <input type="checkbox" ${g.selected ? 'checked' : ''} onchange="toggleGeminiItem('grammar', ${i})" class="mt-0.5 rounded accent-emerald-600" />
           <div class="flex-1 min-w-0 eb-break-safe space-y-1">
             <div class="font-bold">${escapeHtml(g.title)}</div>
-            ${g.desc ? `<div class="text-slate-500 dark:text-slate-400">${escapeHtml(g.desc)}</div>` : ''}
+            ${g.desc ? `<div class="text-[var(--text-muted)]">${escapeHtml(g.desc)}</div>` : ''}
             ${g.isDup ? '<div><span class="eb-badge eb-badge-sm eb-badge-warning">Trùng (tự bỏ qua)</span></div>' : ''}
           </div>
         </label>
@@ -336,16 +340,16 @@ function renderGeminiPreview(): void {
   }
 
   if (geminiParsed.mistakes.length > 0) {
-    html += `<div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-1.5">
-      <div class="text-xs font-extrabold text-rose-600 dark:text-rose-400">🚨 Lỗi sai cần tránh (${geminiParsed.mistakes.length})</div>
+    html += `<div class="rounded-xl border border-[var(--border-hairline)] p-3 space-y-1.5">
+      <div class="text-xs font-extrabold text-[var(--semantic-danger-text)] flex items-center gap-1.5 num">${iconSvg('alertTriangle', 'w-3.5 h-3.5')}<span>Lỗi sai cần tránh (${geminiParsed.mistakes.length})</span></div>
       ${geminiParsed.mistakes
         .map(
           (m, i) => `
-        <label class="flex items-start gap-2.5 text-xs cursor-pointer p-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60">
+        <label class="flex items-start gap-2.5 text-xs cursor-pointer p-1.5 rounded-lg hover:bg-[var(--bg-surface-subtle)]">
           <input type="checkbox" ${m.selected ? 'checked' : ''} onchange="toggleGeminiItem('mistakes', ${i})" class="mt-0.5 rounded accent-rose-600" />
           <div class="flex-1 min-w-0 eb-break-safe space-y-1">
             <div>
-              <span class="line-through text-rose-600 dark:text-rose-400">${escapeHtml(m.wrong)}</span> → <span class="font-bold text-emerald-700 dark:text-emerald-300">${escapeHtml(m.right)}</span>
+              <span class="line-through text-[var(--semantic-danger-text)]">${escapeHtml(m.wrong)}</span> → <span class="font-bold text-[var(--semantic-success-text)]">${escapeHtml(m.right)}</span>
             </div>
             ${m.isDup ? '<div><span class="eb-badge eb-badge-sm eb-badge-warning">Trùng (tự bỏ qua)</span></div>' : ''}
           </div>

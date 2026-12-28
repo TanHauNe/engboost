@@ -7,13 +7,67 @@ import {
   type AuthUser
 } from '../services/auth.service';
 import { appStore } from '../store/app.store';
-import { escapeHtml } from '../utils/helpers';
+import { escapeAttr, escapeHtml } from '../utils/helpers';
 import { iconSvg } from '../utils/icons';
 import { closeModal, openConfirmModal, openModal, setButtonLoading, showToast } from './ui-kit';
 
 type AuthMode = 'login' | 'register' | 'reset';
+type HeaderMenuId = 'desktop' | 'mobile';
 
 let currentAuthMode: AuthMode = 'login';
+let openHeaderMenu: HeaderMenuId | null = null;
+let headerMenuListenersBound = false;
+
+function syncHeaderDropdownDom(): void {
+  (['desktop', 'mobile'] as const).forEach((slot) => {
+    const trigger = document.getElementById(`header-menu-trigger-${slot}`);
+    const panel = document.getElementById(`header-menu-panel-${slot}`);
+    const isOpen = openHeaderMenu === slot;
+    if (trigger) trigger.setAttribute('aria-expanded', String(isOpen));
+    if (panel) panel.classList.toggle('hidden', !isOpen);
+  });
+}
+
+export function closeHeaderMenu(restoreFocus = false): void {
+  const prev = openHeaderMenu;
+  if (!prev) return;
+  openHeaderMenu = null;
+  syncHeaderDropdownDom();
+  if (restoreFocus) {
+    const trigger = document.getElementById(`header-menu-trigger-${prev}`);
+    if (trigger instanceof HTMLElement) {
+      trigger.focus({ preventScroll: true });
+    }
+  }
+}
+
+export function toggleHeaderMenu(slot: HeaderMenuId): void {
+  ensureHeaderMenuListeners();
+  openHeaderMenu = openHeaderMenu === slot ? null : slot;
+  syncHeaderDropdownDom();
+}
+
+function ensureHeaderMenuListeners(): void {
+  if (headerMenuListenersBound) return;
+  headerMenuListenersBound = true;
+
+  document.addEventListener('click', (e) => {
+    if (!openHeaderMenu) return;
+    const target = e.target as Node | null;
+    const wrap = document.getElementById(`header-menu-wrap-${openHeaderMenu}`);
+    if (wrap && target && !wrap.contains(target)) {
+      closeHeaderMenu(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && openHeaderMenu) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeHeaderMenu(true);
+    }
+  });
+}
 
 function setAuthError(message: string): void {
   const errEl = document.getElementById('auth-error-box');
@@ -66,6 +120,7 @@ export function switchAuthMode(mode: AuthMode): void {
 }
 
 export function openAuthModal(mode: AuthMode = 'login'): void {
+  closeHeaderMenu(false);
   const { authUser, sessionExpired } = appStore.getState();
   if (authUser && !sessionExpired) {
     openAccountModal();
@@ -84,6 +139,7 @@ export function closeAuthModal(): void {
 }
 
 export function openAccountModal(): void {
+  closeHeaderMenu(false);
   renderAccountModalContent();
   openModal('account-modal');
 }
@@ -106,11 +162,27 @@ function renderAvatarHtml(user: AuthUser, sizeCls = 'w-8 h-8 text-xs'): string {
   return `<span class="${sizeCls} rounded-full bg-gradient-to-br from-indigo-600 to-emerald-500 text-white font-extrabold flex items-center justify-center shrink-0">${escapeHtml(getInitials(user.displayName))}</span>`;
 }
 
+function renderUtilityMenuItems(slot: HeaderMenuId): string {
+  const dotIdAttr = slot === 'desktop' ? 'id="cloud-sync-dot"' : '';
+  return `
+    <button type="button" role="menuitem" onclick="closeHeaderMenu(); openBackupModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)] transition text-left">
+      <span class="text-[var(--text-muted)] shrink-0">${iconSvg('save', 'w-4 h-4')}</span>
+      <span class="flex-1 truncate">Sao lưu / Khôi phục (.json)</span>
+    </button>
+    <button type="button" role="menuitem" ${slot === 'desktop' ? 'id="cloud-sync-header-btn"' : ''} onclick="closeHeaderMenu(); openCloudSyncModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)] transition text-left">
+      <span class="text-[var(--text-muted)] shrink-0">${iconSvg('cloud', 'w-4 h-4')}</span>
+      <span class="flex-1 truncate">GitHub Gist Sync</span>
+      <span ${dotIdAttr} class="cloud-sync-dot-mirror w-2 h-2 rounded-full bg-slate-400 shrink-0" aria-hidden="true"></span>
+    </button>
+  `;
+}
+
 /**
- * Render User Account / Sign-In controls in both Mobile & Desktop header slots.
+ * Render User Account / Sign-In + Settings dropdown controls in both Mobile & Desktop header slots.
  */
 export function renderHeaderAuthUI(): void {
-  const { authUser, authLoading, syncStatus } = appStore.getState();
+  ensureHeaderMenuListeners();
+  const { authUser, authLoading, syncStatus, outboxItems } = appStore.getState();
 
   const statusColor: Record<typeof syncStatus, string> = {
     idle: 'bg-slate-400',
@@ -120,6 +192,16 @@ export function renderHeaderAuthUI(): void {
     offline: 'bg-amber-500',
     auth_expired: 'bg-rose-500',
     conflict: 'bg-amber-500'
+  };
+
+  const statusLabel: Record<typeof syncStatus, string> = {
+    idle: 'Sẵn sàng đồng bộ',
+    syncing: 'Đang đồng bộ...',
+    synced: 'Đã đồng bộ Cloud',
+    error: 'Lỗi đồng bộ',
+    offline: 'Ngoại tuyến',
+    auth_expired: 'Hết phiên (401)',
+    conflict: 'Có xung đột'
   };
 
   const desktopSlot = document.getElementById('header-auth-desktop');
@@ -132,43 +214,95 @@ export function renderHeaderAuthUI(): void {
     return;
   }
 
-  if (authUser) {
-    const dot = `<span class="w-2 h-2 rounded-full ${statusColor[syncStatus]} shrink-0" aria-hidden="true"></span>`;
-    if (desktopSlot) {
-      desktopSlot.innerHTML = `
-        <button type="button" onclick="openAccountModal()" class="ui-btn ui-btn-secondary ui-btn-md pl-1.5 pr-3 bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)] text-[var(--text-primary)] font-bold max-w-[190px]" aria-label="Tài khoản ${escapeHtml(authUser.displayName)}">
-          ${renderAvatarHtml(authUser, 'w-6 h-6 text-[10px]')}
-          <span class="truncate hidden lg:inline">${escapeHtml(authUser.displayName)}</span>
-          ${dot}
-        </button>
+  const renderSlot = (slot: HeaderMenuId): string => {
+    const isDesktop = slot === 'desktop';
+    const isOpen = openHeaderMenu === slot;
+
+    if (authUser) {
+      const dot = `<span class="w-2 h-2 rounded-full ${statusColor[syncStatus]} shrink-0" aria-hidden="true"></span>`;
+      const pendingPill =
+        outboxItems.length > 0
+          ? `<span class="eb-badge eb-badge-sm eb-badge-warning num">${outboxItems.length} chờ</span>`
+          : '';
+
+      const triggerHtml = isDesktop
+        ? `
+          <button type="button" id="header-menu-trigger-desktop" onclick="toggleHeaderMenu('desktop')" aria-haspopup="dialog" aria-expanded="${String(isOpen)}" aria-controls="header-menu-panel-desktop" class="ui-btn ui-btn-secondary ui-btn-md pl-1.5 pr-2.5 bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)] text-[var(--text-primary)] font-semibold max-w-[200px]" aria-label="Tài khoản ${escapeAttr(authUser.displayName)}">
+            ${renderAvatarHtml(authUser, 'w-6 h-6 text-[10px]')}
+            <span class="truncate hidden lg:inline">${escapeHtml(authUser.displayName)}</span>
+            ${dot}
+            <span class="text-[var(--text-muted)] shrink-0">${iconSvg('chevronDown', 'w-3.5 h-3.5')}</span>
+          </button>
+        `
+        : `
+          <button type="button" id="header-menu-trigger-mobile" onclick="toggleHeaderMenu('mobile')" aria-haspopup="dialog" aria-expanded="${String(isOpen)}" aria-controls="header-menu-panel-mobile" class="ui-btn ui-btn-secondary ui-btn-sm ui-control-md pl-1.5 pr-2 bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)]" aria-label="Tài khoản ${escapeAttr(authUser.displayName)}">
+            ${renderAvatarHtml(authUser, 'w-6 h-6 text-[10px]')}
+            ${dot}
+          </button>
+        `;
+
+      return `
+        <div id="header-menu-wrap-${slot}" class="relative">
+          ${triggerHtml}
+          <div id="header-menu-panel-${slot}" role="dialog" aria-label="Tài khoản của bạn" class="${isOpen ? '' : 'hidden'} ui-dropdown-panel absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] z-40 p-1.5 animate-fade-in">
+            <div class="px-3 py-2.5 rounded-lg bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] mb-1">
+              <div class="flex items-center gap-2.5">
+                ${renderAvatarHtml(authUser, 'w-9 h-9 text-xs')}
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-[var(--text-primary)] truncate">${escapeHtml(authUser.displayName)}</div>
+                  <div class="text-[11px] text-[var(--text-muted)] truncate">${escapeHtml(authUser.email)}</div>
+                </div>
+              </div>
+              <div class="mt-2 pt-2 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11px]">
+                <span class="inline-flex items-center gap-1.5 text-[var(--text-secondary)] font-medium">
+                  ${dot}
+                  <span>${escapeHtml(statusLabel[syncStatus])}</span>
+                </span>
+                ${pendingPill}
+              </div>
+            </div>
+
+            <button type="button" onclick="openAccountModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)] transition text-left">
+              <span class="text-[var(--text-muted)] shrink-0">${iconSvg('user', 'w-4 h-4')}</span>
+              <span class="flex-1 truncate">Chi tiết tài khoản &amp; Đồng bộ</span>
+            </button>
+
+            <div class="my-1 border-t border-[var(--border-hairline)]"></div>
+            <div class="px-3 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Tiện ích dữ liệu</div>
+            ${renderUtilityMenuItems(slot)}
+
+            <div class="my-1 border-t border-[var(--border-hairline)]"></div>
+            <button type="button" onclick="closeHeaderMenu(); handleLogoutClick()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-[var(--semantic-danger-text)] hover:bg-[var(--semantic-danger-soft)] transition text-left">
+              <span class="shrink-0">${iconSvg('logOut', 'w-4 h-4')}</span>
+              <span>Đăng xuất tài khoản</span>
+            </button>
+          </div>
+        </div>
       `;
     }
-    if (mobileSlot) {
-      mobileSlot.innerHTML = `
-        <button type="button" onclick="openAccountModal()" class="ui-btn ui-btn-secondary ui-btn-sm pl-1 pr-2 ui-control-md bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)]" aria-label="Tài khoản ${escapeHtml(authUser.displayName)}">
-          ${renderAvatarHtml(authUser, 'w-6 h-6 text-[10px]')}
-          ${dot}
-        </button>
-      `;
-    }
-  } else {
-    if (desktopSlot) {
-      desktopSlot.innerHTML = `
-        <button type="button" onclick="openAuthModal('login')" class="ui-btn ui-btn-primary ui-btn-md font-bold shrink-0">
-          ${iconSvg('logIn', 'w-3.5 h-3.5')}
+
+    // Guest mode: compact Settings dropdown + Sign-in CTA
+    return `
+      <div class="flex items-center gap-1.5">
+        <div id="header-menu-wrap-${slot}" class="relative">
+          <button type="button" id="header-menu-trigger-${slot}" onclick="toggleHeaderMenu('${slot}')" aria-haspopup="menu" aria-expanded="${String(isOpen)}" aria-controls="header-menu-panel-${slot}" class="ui-btn ui-btn-secondary ui-btn-icon relative" aria-label="Cài đặt & Đồng bộ" title="Cài đặt & Đồng bộ">
+            ${iconSvg('settings', 'w-4 h-4')}
+          </button>
+          <div id="header-menu-panel-${slot}" role="menu" aria-label="Cài đặt và đồng bộ" class="${isOpen ? '' : 'hidden'} ui-dropdown-panel absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] z-40 p-1.5 animate-fade-in">
+            <div class="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Cài đặt &amp; Đồng bộ</div>
+            ${renderUtilityMenuItems(slot)}
+          </div>
+        </div>
+        <button type="button" onclick="openAuthModal('login')" class="ui-btn ui-btn-primary ${isDesktop ? 'ui-btn-md' : 'ui-btn-sm ui-control-md px-3'} font-semibold shrink-0" aria-label="Đăng nhập tài khoản">
+          ${iconSvg('logIn', 'w-4 h-4')}
           <span>Đăng nhập</span>
         </button>
-      `;
-    }
-    if (mobileSlot) {
-      mobileSlot.innerHTML = `
-        <button type="button" onclick="openAuthModal('login')" class="ui-btn ui-btn-primary ui-btn-sm ui-control-md font-bold shrink-0" aria-label="Đăng nhập tài khoản">
-          ${iconSvg('logIn', 'w-3.5 h-3.5')}
-          <span>Đăng nhập</span>
-        </button>
-      `;
-    }
-  }
+      </div>
+    `;
+  };
+
+  if (desktopSlot) desktopSlot.innerHTML = renderSlot('desktop');
+  if (mobileSlot) mobileSlot.innerHTML = renderSlot('mobile');
 }
 
 export function renderAccountModalContent(): void {
@@ -208,11 +342,11 @@ export function renderAccountModalContent(): void {
   const daysCompleted = Object.values(appState.dailyHistory).filter((d) => d.completed).length;
 
   wrap.innerHTML = `
-    <div class="flex items-center gap-3.5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700">
+    <div class="flex items-center gap-3.5 p-4 rounded-2xl bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
       ${renderAvatarHtml(authUser, 'w-12 h-12 text-base')}
       <div class="min-w-0 flex-1">
         <div class="text-sm font-extrabold truncate">${escapeHtml(authUser.displayName)}</div>
-        <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(authUser.email)}</div>
+        <div class="text-xs text-[var(--text-muted)] truncate">${escapeHtml(authUser.email)}</div>
         <div class="eb-badge eb-badge-sm eb-badge-brand mt-1.5">
           ${iconSvg('shieldCheck', 'w-3 h-3 shrink-0')}
           <span>Tách dữ liệu riêng theo tài khoản</span>
@@ -222,28 +356,28 @@ export function renderAccountModalContent(): void {
 
     <div class="${badgeCls}">
       <div class="font-bold">${escapeHtml(statusTextMap[syncStatus])}</div>
-      <div class="text-[11px] opacity-80 mt-0.5">
+      <div class="text-[11px] opacity-80 mt-0.5 num">
         ${lastSyncedAt ? `Cập nhật gần nhất: ${new Date(lastSyncedAt).toLocaleString('vi-VN')}` : 'Chưa có mốc đồng bộ'}
       </div>
     </div>
     ${pendingBadgeHtml}
 
     <div class="grid grid-cols-3 gap-2 text-center">
-      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
-        <div class="text-base font-extrabold text-indigo-600 dark:text-indigo-400">${vocabCount}</div>
-        <div class="text-[11px] text-slate-500">Từ trong DB</div>
+      <div class="p-3 rounded-xl bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
+        <div class="text-base font-extrabold num text-[var(--accent-brand-text)]">${vocabCount}</div>
+        <div class="text-[11px] text-[var(--text-muted)]">Từ trong DB</div>
       </div>
-      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
-        <div class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">${masteredCount}</div>
-        <div class="text-[11px] text-slate-500">Từ đã thuộc</div>
+      <div class="p-3 rounded-xl bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
+        <div class="text-base font-extrabold num text-[var(--semantic-success-text)]">${masteredCount}</div>
+        <div class="text-[11px] text-[var(--text-muted)]">Từ đã thuộc</div>
       </div>
-      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
-        <div class="text-base font-extrabold text-amber-500">${daysCompleted}</div>
-        <div class="text-[11px] text-slate-500">Ngày kỷ luật</div>
+      <div class="p-3 rounded-xl bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
+        <div class="text-base font-extrabold num text-[var(--semantic-warning-text)]">${daysCompleted}</div>
+        <div class="text-[11px] text-[var(--text-muted)]">Ngày kỷ luật</div>
       </div>
     </div>
 
-    <div class="text-[11px] text-slate-500 dark:text-slate-400 text-center">
+    <div class="text-[11px] text-[var(--text-muted)] text-center num">
       Firestore hiện lưu: <strong>${appState.customVocab.length} từ</strong> • <strong>${appState.customMistakes.length} lỗi</strong> • <strong>${appState.customGrammar.length} ngữ pháp</strong> • <strong>${appState.customSpeaking.length} bài nói</strong>
     </div>
 
@@ -251,18 +385,18 @@ export function renderAccountModalContent(): void {
       ${
         !appState.personalPackImported
           ? `
-        <button type="button" id="account-import-pack-btn" onclick="handleImportPersonalPack()" class="eb-btn-touch w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition">
+        <button type="button" id="account-import-pack-btn" onclick="handleImportPersonalPack()" class="ui-btn ui-btn-accent ui-btn-lg w-full font-bold">
           ${iconSvg('download', 'w-4 h-4')}
           <span>Nạp bộ dữ liệu cá nhân (132 từ + 10 bài nói)</span>
         </button>
       `
           : ''
       }
-      <button type="button" id="account-sync-now-btn" onclick="handleAccountSyncNow()" class="eb-btn-touch w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition">
+      <button type="button" id="account-sync-now-btn" onclick="handleAccountSyncNow()" class="ui-btn ui-btn-primary ui-btn-lg w-full font-bold">
         ${iconSvg('refreshCw', 'w-4 h-4')}
         <span>Đồng bộ lên Cloud ngay</span>
       </button>
-      <button type="button" id="account-logout-btn" onclick="handleLogoutClick()" class="eb-btn-touch w-full py-2.5 px-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900 text-rose-600 dark:text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-2 transition">
+      <button type="button" id="account-logout-btn" onclick="handleLogoutClick()" class="ui-btn ui-btn-danger ui-btn-lg w-full font-bold">
         ${iconSvg('logOut', 'w-4 h-4')}
         <span>Đăng xuất tài khoản</span>
       </button>
@@ -282,7 +416,7 @@ export async function handleEmailLoginSubmit(e: Event): Promise<void> {
   try {
     const user = await signInWithEmail(emailEl?.value || '', passEl?.value || '');
     closeAuthModal();
-    showToast(`Chào mừng trở lại, ${user.displayName}!`, '👋');
+    showToast(`Chào mừng trở lại, ${user.displayName}!`, 'user', { variant: 'success' });
   } catch (err) {
     setAuthError(err instanceof Error ? err.message : 'Đăng nhập thất bại.');
   } finally {
@@ -309,7 +443,7 @@ export async function handleEmailRegisterSubmit(e: Event): Promise<void> {
       confirmEl?.value || ''
     );
     closeAuthModal();
-    showToast(`Tạo tài khoản thành công! Chào ${user.displayName}!`, '🎉');
+    showToast(`Tạo tài khoản thành công! Chào ${user.displayName}!`, 'sparkles', { variant: 'success' });
   } catch (err) {
     setAuthError(err instanceof Error ? err.message : 'Đăng ký thất bại.');
   } finally {
@@ -321,12 +455,12 @@ export async function handleGoogleSignInClick(): Promise<void> {
   setAuthError('');
   setAuthInfo('');
   const btn = document.getElementById('auth-google-btn') as HTMLButtonElement | null;
-  setButtonLoading(btn, true, 'Đang kết nối Google...');
+  setButtonLoading(btn, true, 'Đang mở Google...');
   try {
     const user = await signInWithGoogle();
     if (user) {
       closeAuthModal();
-      showToast(`Đăng nhập Google thành công: ${user.displayName}!`, '🎉');
+      showToast(`Đăng nhập Google thành công: ${user.displayName}!`, 'sparkles', { variant: 'success' });
     }
   } catch (err) {
     setAuthError(err instanceof Error ? err.message : 'Đăng nhập Google thất bại.');
@@ -341,11 +475,10 @@ export async function handlePasswordResetSubmit(e: Event): Promise<void> {
   setAuthInfo('');
   const emailEl = document.getElementById('auth-reset-email') as HTMLInputElement | null;
   const btn = document.getElementById('auth-reset-submit') as HTMLButtonElement | null;
-
   setButtonLoading(btn, true, 'Đang gửi email...');
   try {
     await sendPasswordReset(emailEl?.value || '');
-    setAuthInfo('✅ Đã gửi liên kết đặt lại mật khẩu vào email của bạn. Hãy kiểm tra cả hộp thư Spam nhé!');
+    setAuthInfo('Đã gửi liên kết đặt lại mật khẩu. Hãy kiểm tra hộp thư (kể cả thư rác/Spam).');
   } catch (err) {
     setAuthError(err instanceof Error ? err.message : 'Không thể gửi email đặt lại mật khẩu.');
   } finally {
@@ -366,7 +499,7 @@ export async function handleAccountSyncNow(): Promise<void> {
 
 export async function handleImportPersonalPack(): Promise<void> {
   const btn = document.getElementById('account-import-pack-btn') as HTMLButtonElement | null;
-  setButtonLoading(btn, true, 'Đang nạp vào Firestore...');
+  setButtonLoading(btn, true, 'Đang nạp dữ liệu...');
   try {
     await appStore.getState().importPersonalCurriculumPack();
     renderAccountModalContent();
@@ -376,6 +509,7 @@ export async function handleImportPersonalPack(): Promise<void> {
 }
 
 export async function handleLogoutClick(): Promise<void> {
+  closeHeaderMenu(false);
   const { outboxItems, isOnline, sessionExpired, authUser } = appStore.getState();
 
   if (appStore.getState().hasPendingOutboxWork()) {
@@ -409,7 +543,7 @@ export async function handleLogoutClick(): Promise<void> {
     await appStore.getState().logoutAccount();
     closeAccountModal();
   } catch (err) {
-    showToast(err instanceof Error ? err.message : 'Lỗi khi đăng xuất.', '❌');
+    showToast(err instanceof Error ? err.message : 'Lỗi khi đăng xuất.', 'alertCircle', { variant: 'danger' });
   } finally {
     setButtonLoading(btn, false);
   }

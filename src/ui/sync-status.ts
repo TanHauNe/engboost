@@ -145,8 +145,8 @@ export function renderSyncQueueModalContent(): void {
     outboxItems.length === 0
       ? `
         <div class="ui-card-inset p-4 text-center space-y-1">
-          <div class="text-sm font-bold text-[var(--semantic-success-text)]">✅ Hàng đợi trống — Tất cả đã đồng bộ</div>
-          <div class="type-caption">${lastSyncedAt ? `Lần đồng bộ gần nhất: ${new Date(lastSyncedAt).toLocaleString('vi-VN')}` : 'Sẵn sàng đồng bộ tự động'}</div>
+          <div class="text-sm font-bold text-[var(--semantic-success-text)] inline-flex items-center justify-center gap-1.5">${iconSvg('checkCircle2', 'w-4 h-4')}<span>Hàng đợi trống — Tất cả đã đồng bộ</span></div>
+          <div class="type-caption num">${lastSyncedAt ? `Lần đồng bộ gần nhất: ${new Date(lastSyncedAt).toLocaleString('vi-VN')}` : 'Sẵn sàng đồng bộ tự động'}</div>
         </div>
       `
       : `

@@ -34,7 +34,7 @@ export function ensureModalPortal(): HTMLElement {
 export function initModalPortal(): void {
   const portal = ensureModalPortal();
 
-  document.querySelectorAll<HTMLElement>('[role="dialog"]').forEach((dialog) => {
+  document.querySelectorAll<HTMLElement>('.ui-modal-backdrop[role="dialog"]').forEach((dialog) => {
     if (dialog.parentElement !== portal) {
       portal.appendChild(dialog);
     }

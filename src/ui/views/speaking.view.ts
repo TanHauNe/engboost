@@ -1,8 +1,10 @@
 import { EmptyState } from '../../components/ui';
 import { getAllSpeaking } from '../../core/state-ops';
+import type { SpeakingCardItem } from '../../schemas/app.schema';
 import { playChime } from '../../services/speech.service';
 import { appStore } from '../../store/app.store';
-import { escapeAttr, escapeHtml } from '../../utils/helpers';
+import { escapeAttr, escapeHtml, formatMMSS } from '../../utils/helpers';
+import { iconSvg } from '../../utils/icons';
 import { showToast } from '../ui-kit';
 
 interface SpeakingTimerState {
@@ -14,6 +16,8 @@ interface SpeakingTimerState {
 
 const speakingTimers: Record<string, SpeakingTimerState> = {};
 const speakingChecked: Record<string, boolean> = {};
+const completedSpeakingIds = new Set<string>();
+let activeSpeakingId: string | null = null;
 
 export function stopAllSpeakingTimers(): void {
   Object.values(speakingTimers).forEach((t) => {
@@ -25,6 +29,35 @@ export function stopAllSpeakingTimers(): void {
   });
 }
 
+function getKeywordProgress(card: SpeakingCardItem): { checked: number; total: number } {
+  const total = card.keywords.length;
+  const checked = card.keywords.filter((_, idx) => Boolean(speakingChecked[`${card.id}_${idx}`])).length;
+  return { checked, total };
+}
+
+function isTopicPracticed(card: SpeakingCardItem): boolean {
+  const { checked, total } = getKeywordProgress(card);
+  return completedSpeakingIds.has(card.id) || (total > 0 && checked >= Math.min(2, total));
+}
+
+export function selectSpeakingCard(id: string): void {
+  if (activeSpeakingId === id) return;
+  stopAllSpeakingTimers();
+  activeSpeakingId = id;
+  renderSpeakingSection();
+}
+
+export function stepSpeakingCard(delta: number): void {
+  const cards = getAllSpeaking(appStore.getState().appState);
+  if (!cards.length) return;
+  const curIdx = Math.max(
+    0,
+    cards.findIndex((c) => c.id === activeSpeakingId)
+  );
+  const nextIdx = (curIdx + delta + cards.length) % cards.length;
+  selectSpeakingCard(cards[nextIdx].id);
+}
+
 export function renderSpeakingSection(): void {
   const container = document.getElementById('speaking-list');
   if (!container) return;
@@ -34,7 +67,7 @@ export function renderSpeakingSection(): void {
 
   if (cards.length === 0) {
     container.innerHTML = EmptyState({
-      emoji: '🎙️',
+      icon: 'mic',
       title: 'Chưa có chủ đề luyện nói nào trong tài khoản này',
       description: 'Bạn có thể nạp bộ 10 chủ đề giao tiếp thực chiến có sẵn vào tài khoản của mình.',
       actions: [
@@ -44,46 +77,135 @@ export function renderSpeakingSection(): void {
     return;
   }
 
-  container.innerHTML = cards.map((card, idx) => {
-    const t = speakingTimers[card.id] || { duration: 60, seconds: 60, running: false, interval: null };
-    return `
-      <article class="eb-card border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">
-        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 mb-1.5">
-              <span class="eb-badge eb-badge-brand">${escapeHtml(card.tag)}</span>
-              <span class="eb-badge eb-badge-sm eb-badge-neutral">#${idx + 1}</span>
+  const activeIdx = Math.max(
+    0,
+    cards.findIndex((c) => c.id === activeSpeakingId)
+  );
+  const card = cards[activeIdx];
+  activeSpeakingId = card.id;
+
+  const t = speakingTimers[card.id] || { duration: 60, seconds: 60, running: false, interval: null };
+  const practicedTotal = cards.filter((c) => isTopicPracticed(c)).length;
+
+  const sidebarItemsHtml = cards
+    .map((c, idx) => {
+      const isSelected = c.id === card.id;
+      const done = isTopicPracticed(c);
+      const { checked, total } = getKeywordProgress(c);
+      const numStr = String(idx + 1).padStart(2, '0');
+      const cls = isSelected
+        ? 'bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)] text-[var(--text-primary)]'
+        : 'bg-transparent border-transparent hover:bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)]';
+      return `
+        <button type="button" onclick="selectSpeakingCard('${escapeAttr(c.id)}')" aria-current="${isSelected ? 'true' : 'false'}" class="w-full text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${cls}">
+          <span class="w-6 h-6 rounded-lg text-[11px] font-bold num flex items-center justify-center shrink-0 mt-0.5 ${done ? 'bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)]' : isSelected ? 'bg-[var(--accent-brand)] text-white' : 'bg-[var(--bg-surface-subtle)] text-[var(--text-muted)]'}">
+            ${done ? iconSvg('check', 'w-3.5 h-3.5') : numStr}
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-semibold leading-snug line-clamp-2 ${isSelected ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}">${escapeHtml(c.en)}</div>
+            <div class="mt-1 flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+              <span class="truncate">${escapeHtml(c.tag)}</span>
+              <span class="num shrink-0">${checked}/${total}</span>
             </div>
-            <h3 class="text-base sm:text-lg font-extrabold leading-snug eb-break-safe">${escapeHtml(card.en)}</h3>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(card.vi)}</p>
+          </div>
+        </button>
+      `;
+    })
+    .join('');
+
+  const mobileSelectOptions = cards
+    .map((c, idx) => {
+      const numStr = String(idx + 1).padStart(2, '0');
+      const doneMark = isTopicPracticed(c) ? ' [Đã luyện]' : '';
+      return `<option value="${escapeAttr(c.id)}" ${c.id === card.id ? 'selected' : ''}>#${numStr} — ${escapeHtml(c.en)}${doneMark}</option>`;
+    })
+    .join('');
+
+  container.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-4 items-start">
+      <!-- Desktop Master Sidebar -->
+      <aside class="hidden lg:flex flex-col ui-card p-3 space-y-2" aria-label="Danh sách chủ đề luyện nói">
+        <div class="px-2 py-1 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
+          <span class="text-xs font-bold text-[var(--text-primary)]">Danh sách chủ đề</span>
+          <span class="eb-badge eb-badge-sm eb-badge-neutral num">${practicedTotal}/${cards.length} đã luyện</span>
+        </div>
+        <div class="space-y-1 max-h-[560px] overflow-y-auto pr-0.5">
+          ${sidebarItemsHtml}
+        </div>
+      </aside>
+
+      <!-- Mobile Compact Topic Switcher -->
+      <div class="lg:hidden ui-card p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <label for="mobile-speaking-select" class="text-xs font-bold text-[var(--text-primary)] num">Chủ đề #${String(activeIdx + 1).padStart(2, '0')} / ${cards.length}</label>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="stepSpeakingCard(-1)" class="ui-btn ui-btn-secondary ui-btn-icon ui-btn-sm" aria-label="Chủ đề trước">${iconSvg('chevronLeft', 'w-4 h-4')}</button>
+            <button type="button" onclick="stepSpeakingCard(1)" class="ui-btn ui-btn-secondary ui-btn-icon ui-btn-sm" aria-label="Chủ đề tiếp theo">${iconSvg('chevronRight', 'w-4 h-4')}</button>
+          </div>
+        </div>
+        <select id="mobile-speaking-select" aria-label="Chọn chủ đề luyện nói" onchange="selectSpeakingCard(this.value)" class="ui-select text-xs font-semibold">
+          ${mobileSelectOptions}
+        </select>
+      </div>
+
+      <!-- Focused Studio Detail Card -->
+      <article class="ui-card p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col xl:flex-row xl:items-start justify-between gap-4 pb-4 border-b border-[var(--border-hairline)]">
+          <div class="min-w-0 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="eb-badge eb-badge-brand">${escapeHtml(card.tag)}</span>
+              <span class="eb-badge eb-badge-sm eb-badge-neutral num">CHỦ ĐỀ #${String(activeIdx + 1).padStart(2, '0')}</span>
+              ${isTopicPracticed(card) ? `<span class="eb-badge eb-badge-sm eb-badge-success">${iconSvg('checkCircle2', 'w-3 h-3')}<span>Đã luyện</span></span>` : ''}
+            </div>
+            <h3 class="type-h1 text-[var(--text-primary)] eb-break-safe">${escapeHtml(card.en)}</h3>
+            <p class="text-xs sm:text-sm text-[var(--text-muted)]">${escapeHtml(card.vi)}</p>
           </div>
 
-          <div class="flex items-center gap-1.5 shrink-0 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 self-start">
-            <button type="button" id="dur-60-${card.id}" onclick="setSpeakingDuration('${escapeAttr(card.id)}', 60)" class="px-2 py-1 rounded text-[11px] font-bold transition ${t.duration === 60 ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'}">60s</button>
-            <button type="button" id="dur-90-${card.id}" onclick="setSpeakingDuration('${escapeAttr(card.id)}', 90)" class="px-2 py-1 rounded text-[11px] font-bold transition ${t.duration === 90 ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'}">90s</button>
-            <span id="timer-display-${card.id}" class="font-mono text-sm font-extrabold w-10 text-center ${t.seconds <= 10 ? 'text-rose-600' : ''}">${t.seconds}s</span>
-            <button type="button" onclick="toggleSpeakingTimer('${escapeAttr(card.id)}')" id="timer-btn-${card.id}" class="eb-btn-touch px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">${t.running ? 'Dừng' : 'Bắt đầu'}</button>
-            <button type="button" onclick="resetSpeakingTimer('${escapeAttr(card.id)}')" class="eb-btn-touch px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-xs font-semibold transition" aria-label="Đặt lại đồng hồ chủ đề #${idx + 1}" title="Đặt lại">↻</button>
+          <!-- Decoupled Timer Studio Cluster (Large MM:SS clock + Preset + Controls) -->
+          <div class="ui-card-inset p-3.5 flex flex-col gap-2.5 shrink-0 xl:min-w-[260px]">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="text-[var(--accent-brand)]">${iconSvg('clock', 'w-4 h-4')}</span>
+                <span id="timer-display-${card.id}" class="font-mono text-2xl font-extrabold tracking-tight num ${t.seconds <= 10 ? 'text-rose-500' : 'text-[var(--text-primary)]'}">${formatMMSS(t.seconds)}</span>
+              </div>
+              <div class="nested-frame-sm inline-flex items-center gap-0.5 bg-[var(--bg-surface)]" role="group" aria-label="Chọn thời lượng luyện nói">
+                <button type="button" id="dur-60-${card.id}" onclick="setSpeakingDuration('${escapeAttr(card.id)}', 60)" aria-pressed="${String(t.duration === 60)}" class="nested-inner px-2.5 h-7 text-xs font-semibold num transition ${t.duration === 60 ? 'bg-[var(--accent-brand)] text-white shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}">60s</button>
+                <button type="button" id="dur-90-${card.id}" onclick="setSpeakingDuration('${escapeAttr(card.id)}', 90)" aria-pressed="${String(t.duration === 90)}" class="nested-inner px-2.5 h-7 text-xs font-semibold num transition ${t.duration === 90 ? 'bg-[var(--accent-brand)] text-white shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}">90s</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleSpeakingTimer('${escapeAttr(card.id)}')" id="timer-btn-${card.id}" class="ui-btn ui-btn-primary ui-btn-md flex-1">
+                ${iconSvg(t.running ? 'pause' : 'play', 'w-4 h-4')}
+                <span>${t.running ? 'Tạm dừng' : 'Bắt đầu'}</span>
+              </button>
+              <button type="button" onclick="resetSpeakingTimer('${escapeAttr(card.id)}')" class="ui-btn ui-btn-secondary ui-btn-icon ui-btn-md" aria-label="Đặt lại đồng hồ chủ đề #${activeIdx + 1}" title="Đặt lại">
+                ${iconSvg('rotateCcw', 'w-4 h-4')}
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3.5 mb-3.5">
-          <div class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">📝 Ý chính gợi nhớ (tự triển khai bằng lời của bạn):</div>
-          <ul class="space-y-1 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+        <div class="ui-card-inset p-4">
+          <div class="text-xs font-bold text-[var(--text-secondary)] flex items-center gap-1.5 mb-2">
+            <span class="text-[var(--accent-brand)]">${iconSvg('notebookPen', 'w-4 h-4')}</span>
+            <span>Ý chính gợi nhớ (tự triển khai bằng lời của bạn)</span>
+          </div>
+          <ul class="space-y-1.5 text-sm text-[var(--text-primary)] leading-relaxed">
             ${card.bullets.map((b) => `<li class="eb-break-safe">• ${escapeHtml(b)}</li>`).join('')}
           </ul>
         </div>
 
-        <div class="mb-4">
-          <div class="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Từ khóa mục tiêu (tick khi bạn nói được):</div>
+        <div>
+          <div class="text-xs font-semibold text-[var(--text-secondary)] mb-2.5">Từ khóa mục tiêu (tick khi bạn nói được):</div>
           <div class="flex flex-wrap gap-2">
             ${card.keywords
               .map((kw, kIdx) => {
                 const key = `${card.id}_${kIdx}`;
                 const checked = Boolean(speakingChecked[key]);
                 return `
-                <button type="button" id="sp-kw-${key}" onclick="toggleSpeakingKeyword('${escapeAttr(key)}')" aria-pressed="${checked}" class="eb-chip eb-btn-touch px-3 py-1.5 text-xs font-semibold border transition ${checked ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-400 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}">
-                  <span class="kw-icon" aria-hidden="true">${checked ? '✅' : '○'}</span><span>${escapeHtml(kw)}</span>
+                <button type="button" id="sp-kw-${key}" onclick="toggleSpeakingKeyword('${escapeAttr(key)}')" aria-pressed="${checked}" class="eb-chip eb-btn-touch px-3 py-1.5 text-xs font-semibold border transition ${checked ? 'bg-[var(--semantic-success-soft)] border-[var(--semantic-success-border)] text-[var(--semantic-success-text)]' : 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent-brand)]'}">
+                  <span class="kw-icon shrink-0" aria-hidden="true">${iconSvg(checked ? 'checkCircle2' : 'circle', 'w-3.5 h-3.5')}</span>
+                  <span>${escapeHtml(kw)}</span>
                 </button>
               `;
               })
@@ -91,32 +213,39 @@ export function renderSpeakingSection(): void {
           </div>
         </div>
 
-        <details class="group rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 overflow-hidden">
-          <summary class="flex items-center justify-between px-4 py-3 text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300 cursor-pointer select-none">
-            <span>📖 Xem bài mẫu tham khảo</span>
-            <span class="text-xs text-slate-400 group-open:rotate-180 transition-transform" aria-hidden="true">▼</span>
+        <details class="group rounded-xl bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 text-xs sm:text-sm font-semibold text-[var(--accent-brand-text)] cursor-pointer select-none">
+            <span class="inline-flex items-center gap-2">${iconSvg('bookOpen', 'w-4 h-4')}<span>Xem bài mẫu tham khảo</span></span>
+            <span class="text-[var(--text-muted)] group-open:rotate-180 transition-transform" aria-hidden="true">${iconSvg('chevronDown', 'w-4 h-4')}</span>
           </summary>
-          <div class="px-4 pb-4 pt-2 border-t border-slate-200/70 dark:border-slate-700">
-            <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed mb-3 eb-break-safe">"${escapeHtml(card.sample)}"</p>
-            <button type="button" onclick="speakText('${escapeAttr(card.sample)}')" class="eb-btn-touch inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition">
-              🔊 Nghe bài mẫu (${speechRate}x)
+          <div class="px-4 pb-4 pt-3 border-t border-[var(--border-hairline)] space-y-3">
+            <p class="text-sm text-[var(--text-primary)] leading-relaxed measure eb-break-safe">"${escapeHtml(card.sample)}"</p>
+            <button type="button" onclick="speakText('${escapeAttr(card.sample)}')" class="ui-btn ui-btn-primary ui-btn-sm num">
+              ${iconSvg('volume2', 'w-3.5 h-3.5')}
+              <span>Nghe bài mẫu (${speechRate}x)</span>
             </button>
           </div>
         </details>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-hairline)]">
+          <button type="button" onclick="stepSpeakingCard(-1)" class="ui-btn ui-btn-secondary ui-btn-sm">
+            ${iconSvg('arrowLeft', 'w-3.5 h-3.5')}
+            <span>Chủ đề trước</span>
+          </button>
+          <button type="button" onclick="stepSpeakingCard(1)" class="ui-btn ui-btn-secondary ui-btn-sm">
+            <span>Chủ đề kế tiếp</span>
+            ${iconSvg('arrowRight', 'w-3.5 h-3.5')}
+          </button>
+        </div>
       </article>
-    `;
-  }).join('');
+    </div>
+  `;
 }
 
 export function toggleSpeakingKeyword(key: string): void {
   const next = !speakingChecked[key];
   speakingChecked[key] = next;
-  const btn = document.getElementById(`sp-kw-${key}`);
-  if (!btn) return;
-  btn.setAttribute('aria-pressed', String(next));
-  btn.className = `eb-chip eb-btn-touch px-3 py-1.5 text-xs font-semibold border transition ${next ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-400 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}`;
-  const iconEl = btn.querySelector('.kw-icon');
-  if (iconEl) iconEl.textContent = next ? '✅' : '○';
+  renderSpeakingSection();
 }
 
 function updateTimerDisplay(id: string, seconds: number, duration: number, running: boolean): void {
@@ -125,12 +254,20 @@ function updateTimerDisplay(id: string, seconds: number, duration: number, runni
   const b60 = document.getElementById(`dur-60-${id}`);
   const b90 = document.getElementById(`dur-90-${id}`);
   if (disp) {
-    disp.textContent = `${seconds}s`;
-    disp.className = `font-mono text-sm font-extrabold w-10 text-center ${seconds <= 10 ? 'text-rose-600' : ''}`;
+    disp.textContent = formatMMSS(seconds);
+    disp.className = `font-mono text-2xl font-extrabold tracking-tight num ${seconds <= 10 ? 'text-rose-500' : 'text-[var(--text-primary)]'}`;
   }
-  if (btn) btn.textContent = running ? 'Dừng' : 'Bắt đầu';
-  if (b60) b60.className = `px-2 py-1 rounded text-[11px] font-bold transition ${duration === 60 ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'}`;
-  if (b90) b90.className = `px-2 py-1 rounded text-[11px] font-bold transition ${duration === 90 ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'}`;
+  if (btn) {
+    btn.innerHTML = `${iconSvg(running ? 'pause' : 'play', 'w-4 h-4')}<span>${running ? 'Tạm dừng' : 'Bắt đầu'}</span>`;
+  }
+  if (b60) {
+    b60.setAttribute('aria-pressed', String(duration === 60));
+    b60.className = `nested-inner px-2.5 h-7 text-xs font-semibold num transition ${duration === 60 ? 'bg-[var(--accent-brand)] text-white shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`;
+  }
+  if (b90) {
+    b90.setAttribute('aria-pressed', String(duration === 90));
+    b90.className = `nested-inner px-2.5 h-7 text-xs font-semibold num transition ${duration === 90 ? 'bg-[var(--accent-brand)] text-white shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`;
+  }
 }
 
 export function setSpeakingDuration(id: string, sec: number): void {
@@ -165,9 +302,11 @@ export function toggleSpeakingTimer(id: string): void {
       if (t.interval !== null) clearInterval(t.interval);
       t.interval = null;
       t.running = false;
+      completedSpeakingIds.add(id);
       updateTimerDisplay(id, 0, t.duration, false);
       playChime('step');
-      showToast(`Hết ${t.duration} giây luyện nói! Làm tốt lắm!`, '⏱️');
+      showToast(`Hết ${t.duration} giây luyện nói! Làm tốt lắm.`, 'clock', { variant: 'success' });
+      renderSpeakingSection();
     } else {
       updateTimerDisplay(id, t.seconds, t.duration, true);
     }

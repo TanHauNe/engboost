@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
-const OUTPUT_DIR = path.join(ROOT_DIR, 'tmp-ui-audit');
+const OUTPUT_DIR_NAME = process.argv[2] || process.env.AUDIT_OUT_DIR || 'tmp-ui-audit';
+const OUTPUT_DIR = path.isAbsolute(OUTPUT_DIR_NAME) ? OUTPUT_DIR_NAME : path.join(ROOT_DIR, OUTPUT_DIR_NAME);
 const PORT = 4179;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const FULL_PAGE_MAX_HEIGHT = 2200;
@@ -402,7 +403,12 @@ async function main() {
       await page.keyboard.press('Escape');
       await page.locator('#import-modal').waitFor({ state: 'hidden' });
 
-      // 11: Modal Cloud Sync (GitHub Secret Gist Sync)
+      // 11: Modal Cloud Sync (open via streamlined Settings & Sync dropdown)
+      const settingsTrigger = page.locator('#header-menu-trigger-desktop');
+      if (await settingsTrigger.isVisible()) {
+        await settingsTrigger.click();
+        await page.locator('#header-menu-panel-desktop').waitFor({ state: 'visible' });
+      }
       await page.locator('#cloud-sync-header-btn').click();
       await page.locator('#cloud-sync-modal').waitFor({ state: 'visible' });
       await captureScreen(page, results, consoleErrors, pageErrors, {

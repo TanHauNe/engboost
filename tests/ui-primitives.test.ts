@@ -16,7 +16,13 @@ import {
   useId
 } from '../src/components/ui';
 import { resolveTheme } from '../src/hooks/use-theme';
-import { VOCAB_PAGE_SIZE, isSourceOnlyNote } from '../src/core/state-ops';
+import {
+  VOCAB_PAGE_SIZE,
+  VOCAB_PAGE_SIZE_MOBILE,
+  formatBestScoreForMode,
+  formatTimeLeftToday,
+  isSourceOnlyNote
+} from '../src/core/state-ops';
 
 describe('Phase 1 — Design Tokens & UI Primitives', () => {
   it('merges class names cleanly via cn() and generates unique IDs via useId()', () => {
@@ -80,9 +86,23 @@ describe('Phase 1 — Design Tokens & UI Primitives', () => {
 
   it('detects source-only vocab notes (e.g. Nhập từ Gemini) while preserving real study tips', () => {
     expect(VOCAB_PAGE_SIZE).toBe(24);
+    expect(VOCAB_PAGE_SIZE_MOBILE).toBe(12);
     expect(isSourceOnlyNote('')).toBe(true);
     expect(isSourceOnlyNote('Nhập từ Gemini')).toBe(true);
     expect(isSourceOnlyNote('  Từ nhập hàng loạt. ')).toBe(true);
     expect(isSourceOnlyNote('Hay dùng trong Slack/họp nhóm với khách hàng')).toBe(false);
+  });
+
+  it('formats remaining daily time accurately in minutes when under 1 hour and normalizes quiz best scores', () => {
+    const fiftyMinsLeft = new Date(2026, 11, 28, 23, 10, 0);
+    expect(formatTimeLeftToday(fiftyMinsLeft)).toBe('Còn 50 phút');
+
+    const twoHoursThirtyLeft = new Date(2026, 11, 28, 21, 30, 0);
+    expect(formatTimeLeftToday(twoHoursThirtyLeft)).toBe('Còn 2h 30p');
+
+    expect(formatBestScoreForMode(undefined, 16)).toBe('Chưa làm');
+    expect(formatBestScoreForMode('9/10', 16)).toBe('Tốt nhất: 9/16');
+    expect(formatBestScoreForMode('14/16', 16)).toBe('Tốt nhất: 14/16');
+    expect(formatBestScoreForMode('17/20', 20)).toBe('Tốt nhất: 17/20');
   });
 });

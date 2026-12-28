@@ -1,6 +1,7 @@
 import { sanitizeState, type AppState } from '../schemas/app.schema';
 import { areStatesEqualIgnoringTimestamp, mergeAppStates } from '../core/state-ops';
 import { cleanCredential, copyToClipboard, escapeHtml } from '../utils/helpers';
+import { iconSvg } from '../utils/icons';
 import { closeModal, openModal, setButtonLoading, showToast } from '../ui/ui-kit';
 
 const GIST_CONFIG_KEY = 'engboost_gist_config';
@@ -132,7 +133,7 @@ function showModalError(message: string): void {
     box.textContent = '';
     return;
   }
-  box.textContent = `❌ ${message}`;
+  box.innerHTML = `<span class="shrink-0 mt-0.5">${iconSvg('alertCircle', 'w-4 h-4')}</span><span>${escapeHtml(message)}</span>`;
   box.classList.remove('hidden');
 }
 
@@ -272,7 +273,7 @@ export async function checkCloudToken(): Promise<void> {
   setCloudActionButtonsBusy(true, 'cloud-check-btn');
   if (resultEl) {
     resultEl.classList.remove('hidden');
-    resultEl.textContent = '⏳ Đang kiểm tra Token...';
+    resultEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-[var(--text-muted)]">${iconSvg('refreshCw', 'w-3.5 h-3.5 animate-spin')}<span>Đang kiểm tra Token...</span></span>`;
   }
   try {
     const res = await fetchWithTimeout('https://api.github.com/user', {
@@ -282,7 +283,7 @@ export async function checkCloudToken(): Promise<void> {
     });
     if (!res.ok) {
       const errMsg = await parseGitHubError(res);
-      if (resultEl) resultEl.innerHTML = `<span class="text-rose-500 font-semibold">❌ ${escapeHtml(errMsg)}</span>`;
+      if (resultEl) resultEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-[var(--semantic-danger-text)] font-semibold">${iconSvg('alertCircle', 'w-3.5 h-3.5 shrink-0')}<span>${escapeHtml(errMsg)}</span></span>`;
       return;
     }
     const user = (await res.json()) as { login?: string };
@@ -297,14 +298,14 @@ export async function checkCloudToken(): Promise<void> {
             .includes('gist');
     if (resultEl) {
       if (hasGist) {
-        resultEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-semibold">✅ Tài khoản: <strong>${loginSafe}</strong> • Quyền: ${escapeHtml(scopes || 'Fine-grained')}</span>`;
+        resultEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-[var(--semantic-success-text)] font-semibold">${iconSvg('checkCircle2', 'w-3.5 h-3.5 shrink-0')}<span>Tài khoản: <strong>${loginSafe}</strong> • Quyền: ${escapeHtml(scopes || 'Fine-grained')}</span></span>`;
       } else {
-        resultEl.innerHTML = `<span class="text-amber-600 dark:text-amber-400 font-semibold">⚠️ Tài khoản: <strong>${loginSafe}</strong> nhưng thiếu quyền <code>gist</code> (hiện có: ${escapeHtml(scopes || 'không')})</span>`;
+        resultEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-[var(--semantic-warning-text)] font-semibold">${iconSvg('alertTriangle', 'w-3.5 h-3.5 shrink-0')}<span>Tài khoản: <strong>${loginSafe}</strong> nhưng thiếu quyền <code>gist</code> (hiện có: ${escapeHtml(scopes || 'không')})</span></span>`;
       }
     }
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : 'Lỗi mạng';
-    if (resultEl) resultEl.innerHTML = `<span class="text-rose-500 font-semibold">❌ Không thể kết nối GitHub (${escapeHtml(errMsg)})</span>`;
+    if (resultEl) resultEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-[var(--semantic-danger-text)] font-semibold">${iconSvg('alertCircle', 'w-3.5 h-3.5 shrink-0')}<span>Không thể kết nối GitHub (${escapeHtml(errMsg)})</span></span>`;
   } finally {
     setCloudActionButtonsBusy(false, 'cloud-check-btn');
   }
