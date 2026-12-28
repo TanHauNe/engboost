@@ -8,6 +8,7 @@ import {
 } from './components/ui';
 import { getAllVocab, getDailyDoneCount } from './core/state-ops';
 import { syncLegacyDarkModeIfUnset, useTheme, type ThemeMode } from './hooks/use-theme';
+import { sessionIsolation } from './services/account-isolation';
 import { subscribeAuthState } from './services/auth.service';
 import {
   bindGistStore,
@@ -75,6 +76,7 @@ import {
   rateDailyWord,
   renderDailyTab,
   resetDailySpeakTimer,
+  resetDailyRuntime,
   restartDailyQuiz,
   selectDailyVocab,
   setDailyReminderTime,
@@ -108,6 +110,7 @@ import {
   renderReflexQuiz,
   resetGapD,
   resetGapP,
+  resetPracticeRuntime,
   resetSpotFix,
   setGapDialogue,
   setGapPractical,
@@ -134,6 +137,7 @@ import {
   prevFlashcard,
   renderVocabSection,
   resetVocabFilters,
+  resetVocabRuntime,
   setCardStatusCurrent,
   setVocabCategory,
   setVocabMode,
@@ -432,6 +436,14 @@ function bootstrap(): void {
   ensureToastProvider();
   initModalPortal();
   initVocabKeyboardShortcuts();
+
+  // Register runtime view clearers so logout/account switches purge every timer & view cache immediately
+  sessionIsolation.registerCacheClearer(() => {
+    resetDailyRuntime();
+    resetPracticeRuntime();
+    stopAllSpeakingTimers();
+    resetVocabRuntime();
+  });
 
   syncLegacyDarkModeIfUnset(appStore.getState().appState.darkMode);
   mountThemeToggles();

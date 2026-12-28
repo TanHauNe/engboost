@@ -12,6 +12,18 @@ let filteredVocab: VocabItem[] = [];
 let fcIndex = 0;
 let fcFlipped = false;
 
+export function resetVocabRuntime(): void {
+  vocabCategory = 'Tất cả';
+  vocabMode = 'list';
+  filteredVocab = [];
+  fcIndex = 0;
+  fcFlipped = false;
+  const searchEl = document.getElementById('vocab-search') as HTMLInputElement | null;
+  const statusEl = document.getElementById('vocab-status-filter') as HTMLSelectElement | null;
+  if (searchEl) searchEl.value = '';
+  if (statusEl) statusEl.value = 'all';
+}
+
 export function setVocabCategory(cat: string): void {
   vocabCategory = cat || 'Tất cả';
   fcIndex = 0;

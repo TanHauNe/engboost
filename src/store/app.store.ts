@@ -15,11 +15,11 @@ import {
 import { diffDateKeys, getTodayKey } from '../utils/helpers';
 import { isFirebaseConfigured, signOutAccount, type AuthUser } from '../services/auth.service';
 import {
-  loadAccountStateFromFirestore,
+  loadAccountBundleFromFirestore,
   saveAccountStateToFirestore,
-  subscribeAccountState,
-  upsertUserProfile
+  subscribeAccountState
 } from '../services/firestore.service';
+import { AccountScopedCache, sessionIsolation } from '../services/account-isolation';
 import { markGistDirtyAndSchedulePush, setCloudSyncStatus } from '../services/gist-sync.service';
 import { showToast } from '../ui/ui-kit';
 
@@ -52,7 +52,7 @@ let firestoreUnsub: Unsubscribe | null = null;
 let firestoreDebounceTimer: number | null = null;
 let firestoreDirty = false;
 let firestoreWriting = false;
-let activeAuthGeneration = 0;
+const accountStateCache = new AccountScopedCache<AppState>('app-state');
 
 /**
  * Pure helper to read localStorage safely for a given key.
@@ -292,8 +292,8 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
     },
 
     handleAuthUserChanged: async (user) => {
-      const gen = ++activeAuthGeneration;
       stopFirestoreSyncListeners();
+      const { generation: gen } = sessionIsolation.beginSession(user?.uid ?? null);
 
       if (!user) {
         // Clean logout / guest state: strictly isolate from any previous authenticated user
@@ -312,6 +312,7 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
 
       // User logged in: isolate storage by uid + migrate legacy local progress on first login
       const { state: localAccountState, migratedLegacy } = loadAndMigrateAccountLocalState(user.uid);
+      accountStateCache.set(user.uid, localAccountState);
       set({
         authUser: user,
         authLoading: false,
@@ -322,9 +323,8 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
       setCloudSyncStatus('syncing');
 
       try {
-        await upsertUserProfile(user);
-        const remoteState = await loadAccountStateFromFirestore(user.uid);
-        if (gen !== activeAuthGeneration) return;
+        const remoteState = await loadAccountBundleFromFirestore(user);
+        if (gen !== sessionIsolation.getGeneration()) return;
 
         let finalState = localAccountState;
         let shouldWriteBack = false;
@@ -337,9 +337,6 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
           shouldWriteBack = true;
         }
 
-        // Auto-import the owner's 132 vocab + 16 mistakes + 6 grammar + 10 speaking cards
-        // into their existing Firestore account (already has a remote doc or migrated legacy local progress).
-        // Brand-new accounts with no existing doc and no legacy data start 100% clean.
         if (!finalState.personalPackImported && (remoteState !== null || migratedLegacy)) {
           finalState = mergePersonalCurriculumPack(finalState);
           shouldWriteBack = true;
@@ -347,12 +344,13 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
         }
 
         writeStorageKey(getAccountStorageKey(user.uid), finalState);
+        accountStateCache.set(user.uid, finalState);
         set({ appState: finalState });
 
         if (shouldWriteBack) {
           await saveAccountStateToFirestore(user.uid, finalState);
         }
-        if (gen !== activeAuthGeneration) return;
+        if (gen !== sessionIsolation.getGeneration()) return;
 
         set({
           syncStatus: 'synced',
@@ -371,15 +369,16 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
           showToast('Đã tự động nhập dữ liệu học cũ vào tài khoản của bạn!', '🎉', { durationMs: 4200 });
         }
 
-        // Subscribe to real-time cross-device updates for this uid
+        // Subscribe to real-time cross-device updates for this uid & register with sessionIsolation
         firestoreUnsub = subscribeAccountState(
           user.uid,
           (incomingRemote) => {
-            if (gen !== activeAuthGeneration) return;
+            if (gen !== sessionIsolation.getGeneration()) return;
             const currentLocal = get().appState;
             if (areStatesEqualIgnoringTimestamp(currentLocal, incomingRemote)) return;
             const merged = mergeAppStates(currentLocal, incomingRemote);
             writeStorageKey(getAccountStorageKey(user.uid), merged);
+            accountStateCache.set(user.uid, merged);
             set({
               appState: merged,
               syncStatus: 'synced',
@@ -388,14 +387,20 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
             setCloudSyncStatus('synced');
           },
           (err) => {
-            if (gen !== activeAuthGeneration) return;
+            if (gen !== sessionIsolation.getGeneration()) return;
             console.warn('Firestore snapshot error:', err);
             set({ syncStatus: 'error', syncError: err.message });
             setCloudSyncStatus('error');
           }
         );
+        sessionIsolation.registerListener(() => {
+          if (firestoreUnsub) {
+            firestoreUnsub();
+            firestoreUnsub = null;
+          }
+        });
       } catch (err) {
-        if (gen !== activeAuthGeneration) return;
+        if (gen !== sessionIsolation.getGeneration()) return;
         const msg = err instanceof Error ? err.message : 'Lỗi kết nối Firestore';
         set({
           syncStatus: navigator.onLine ? 'error' : 'offline',
@@ -428,6 +433,7 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
         await get().flushPendingCloudSave();
       }
       stopFirestoreSyncListeners();
+      sessionIsolation.teardownAll();
       await signOutAccount();
       // Reset state immediately for responsive UX (listener will also confirm)
       const guestState = loadGuestLocalState();
