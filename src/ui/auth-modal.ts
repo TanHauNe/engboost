@@ -60,8 +60,8 @@ export function switchAuthMode(mode: AuthMode): void {
     const active = mode === tab;
     btn.setAttribute('aria-pressed', String(active));
     btn.className = active
-      ? 'eb-btn-touch flex-1 py-2 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition font-bold'
-      : 'eb-btn-touch flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition font-semibold';
+      ? 'nested-inner eb-btn-touch flex-1 h-8 bg-[var(--bg-surface)] text-[var(--accent-brand)] shadow-xs transition font-bold'
+      : 'nested-inner eb-btn-touch flex-1 h-8 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition font-semibold';
   });
 }
 
@@ -124,9 +124,9 @@ export function renderHeaderAuthUI(): void {
   const mobileSlot = document.getElementById('header-auth-mobile');
 
   if (authLoading) {
-    const skeleton = `<div class="h-9 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 inline-flex items-center gap-2 text-xs text-slate-400"><span class="eb-spinner"></span><span class="hidden lg:inline">Đang tải...</span></div>`;
+    const skeleton = `<div class="ui-control-md px-3 rounded-[var(--radius-md)] bg-[var(--bg-surface-subtle)] inline-flex items-center gap-2 text-xs text-[var(--text-muted)]"><span class="eb-spinner"></span><span class="hidden lg:inline">Đang tải...</span></div>`;
     if (desktopSlot) desktopSlot.innerHTML = skeleton;
-    if (mobileSlot) mobileSlot.innerHTML = `<div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400"><span class="eb-spinner"></span></div>`;
+    if (mobileSlot) mobileSlot.innerHTML = `<div class="ui-btn ui-btn-secondary ui-btn-icon text-[var(--text-muted)]"><span class="eb-spinner"></span></div>`;
     return;
   }
 
@@ -134,7 +134,7 @@ export function renderHeaderAuthUI(): void {
     const dot = `<span class="w-2 h-2 rounded-full ${statusColor[syncStatus]} shrink-0" aria-hidden="true"></span>`;
     if (desktopSlot) {
       desktopSlot.innerHTML = `
-        <button type="button" onclick="openAccountModal()" class="inline-flex items-center gap-2 pl-1.5 pr-3 h-9 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 border border-indigo-200/70 dark:border-indigo-800/70 text-slate-800 dark:text-slate-100 text-xs font-bold transition max-w-[190px]" aria-label="Tài khoản ${escapeHtml(authUser.displayName)}">
+        <button type="button" onclick="openAccountModal()" class="ui-btn ui-btn-secondary ui-btn-md pl-1.5 pr-3 bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)] text-[var(--text-primary)] font-bold max-w-[190px]" aria-label="Tài khoản ${escapeHtml(authUser.displayName)}">
           ${renderAvatarHtml(authUser, 'w-6 h-6 text-[10px]')}
           <span class="truncate hidden lg:inline">${escapeHtml(authUser.displayName)}</span>
           ${dot}
@@ -143,7 +143,7 @@ export function renderHeaderAuthUI(): void {
     }
     if (mobileSlot) {
       mobileSlot.innerHTML = `
-        <button type="button" onclick="openAccountModal()" class="inline-flex items-center gap-1.5 pl-1 pr-2 h-9 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 transition" aria-label="Tài khoản ${escapeHtml(authUser.displayName)}">
+        <button type="button" onclick="openAccountModal()" class="ui-btn ui-btn-secondary ui-btn-sm pl-1 pr-2 ui-control-md bg-[var(--accent-brand-soft)] border-[var(--accent-brand-border)]" aria-label="Tài khoản ${escapeHtml(authUser.displayName)}">
           ${renderAvatarHtml(authUser, 'w-6 h-6 text-[10px]')}
           ${dot}
         </button>
@@ -152,7 +152,7 @@ export function renderHeaderAuthUI(): void {
   } else {
     if (desktopSlot) {
       desktopSlot.innerHTML = `
-        <button type="button" onclick="openAuthModal('login')" class="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold shadow-xs transition active:scale-95 shrink-0">
+        <button type="button" onclick="openAuthModal('login')" class="ui-btn ui-btn-primary ui-btn-md font-bold shrink-0">
           ${iconSvg('logIn', 'w-3.5 h-3.5')}
           <span>Đăng nhập</span>
         </button>
@@ -160,7 +160,7 @@ export function renderHeaderAuthUI(): void {
     }
     if (mobileSlot) {
       mobileSlot.innerHTML = `
-        <button type="button" onclick="openAuthModal('login')" class="inline-flex items-center gap-1 px-2.5 h-9 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[11px] font-bold shadow-xs transition active:scale-95 shrink-0" aria-label="Đăng nhập tài khoản">
+        <button type="button" onclick="openAuthModal('login')" class="ui-btn ui-btn-primary ui-btn-sm ui-control-md font-bold shrink-0" aria-label="Đăng nhập tài khoản">
           ${iconSvg('logIn', 'w-3.5 h-3.5')}
           <span>Đăng nhập</span>
         </button>

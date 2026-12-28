@@ -9,6 +9,7 @@ import { GEMINI_PROMPT_TEMPLATE, SAMPLE_GEMINI_JSON } from '../data/curriculum';
 import { AddWordFormSchema, BackupFileSchema, sanitizeState } from '../schemas/app.schema';
 import { appStore } from '../store/app.store';
 import { copyToClipboard, downloadTextFile, escapeHtml, getTodayKey } from '../utils/helpers';
+import { setFieldError } from '../components/ui';
 import { closeModal, openModal, showToast } from './ui-kit';
 import { resetDailyRuntime } from './views/daily.view';
 import { resetPracticeRuntime } from './views/practice.view';
@@ -37,14 +38,19 @@ export function switchModalTab(tab: 'single' | 'bulk' | 'export'): void {
       btn.setAttribute('aria-pressed', String(t === tab));
       btn.className =
         t === tab
-          ? 'eb-btn-touch flex-1 py-2 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition'
-          : 'eb-btn-touch flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+          ? 'nested-inner eb-btn-touch flex-1 h-8 bg-[var(--bg-surface)] text-[var(--accent-brand)] shadow-xs transition font-bold'
+          : 'nested-inner eb-btn-touch flex-1 h-8 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition font-semibold';
     }
   });
 }
 
 export function handleAddSingleWord(e: Event): void {
   e.preventDefault();
+  const termInput = document.getElementById('new-term') as HTMLInputElement | null;
+  const meaningInput = document.getElementById('new-meaning') as HTMLInputElement | null;
+  setFieldError(termInput, null);
+  setFieldError(meaningInput, null);
+
   const getVal = (id: string): string => {
     const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
     return (el?.value || '').trim();
@@ -61,6 +67,10 @@ export function handleAddSingleWord(e: Event): void {
   });
 
   if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      if (issue.path[0] === 'term') setFieldError(termInput, issue.message);
+      if (issue.path[0] === 'meaning') setFieldError(meaningInput, issue.message);
+    }
     showToast(parsed.error.issues[0]?.message || 'Thông tin từ mới chưa hợp lệ!', '⚠️');
     return;
   }
@@ -68,6 +78,7 @@ export function handleAddSingleWord(e: Event): void {
   const current = appStore.getState().appState;
   const exists = getAllVocab(current).some((v) => v.term.trim().toLowerCase() === parsed.data.term.toLowerCase());
   if (exists) {
+    setFieldError(termInput, `Từ "${parsed.data.term}" đã có trong kho từ vựng!`);
     showToast(`Từ "${parsed.data.term}" đã có trong kho từ vựng!`, '⚠️');
     return;
   }

@@ -2,8 +2,10 @@ import {
   createElement,
   Sun,
   Moon,
+  Monitor,
   Save,
   Cloud,
+  CloudOff,
   Sparkles,
   Plus,
   LogIn,
@@ -15,7 +17,10 @@ import {
   Trash2,
   RotateCcw,
   Check,
+  CheckCircle2,
   AlertCircle,
+  AlertTriangle,
+  Info,
   KeyRound,
   Mail,
   Lock,
@@ -24,14 +29,20 @@ import {
   Download,
   Upload,
   Search,
+  Wifi,
+  WifiOff,
+  Clock,
+  Layers,
   type IconNode
 } from 'lucide';
 
 export const ICONS = {
   sun: Sun,
   moon: Moon,
+  monitor: Monitor,
   save: Save,
   cloud: Cloud,
+  cloudOff: CloudOff,
   sparkles: Sparkles,
   plus: Plus,
   logIn: LogIn,
@@ -43,7 +54,10 @@ export const ICONS = {
   trash2: Trash2,
   rotateCcw: RotateCcw,
   check: Check,
+  checkCircle2: CheckCircle2,
   alertCircle: AlertCircle,
+  alertTriangle: AlertTriangle,
+  info: Info,
   keyRound: KeyRound,
   mail: Mail,
   lock: Lock,
@@ -51,21 +65,41 @@ export const ICONS = {
   refreshCw: RefreshCw,
   download: Download,
   upload: Upload,
-  search: Search
+  search: Search,
+  wifi: Wifi,
+  wifiOff: WifiOff,
+  clock: Clock,
+  layers: Layers
 } as const satisfies Record<string, IconNode>;
+
+import { escapeAttr } from './helpers';
 
 export type IconName = keyof typeof ICONS;
 
 /**
  * Render a crisp, accessible Lucide SVG icon as an HTML string.
+ * Unified stroke-width 1.65 across the entire design system (Linear / Shadcn standard).
+ * Works cleanly in both browser DOM and Node/Vitest environments.
  */
 export function iconSvg(name: IconName, className = 'w-4 h-4'): string {
   const node = ICONS[name];
-  const svgEl = createElement(node);
-  svgEl.setAttribute('class', className);
-  svgEl.setAttribute('aria-hidden', 'true');
-  svgEl.setAttribute('stroke-width', '2');
-  return svgEl.outerHTML;
+  if (typeof document !== 'undefined') {
+    const svgEl = createElement(node);
+    svgEl.setAttribute('class', className);
+    svgEl.setAttribute('aria-hidden', 'true');
+    svgEl.setAttribute('stroke-width', '1.65');
+    return svgEl.outerHTML;
+  }
+  const [, , children = []] = node;
+  const inner = children
+    .map(([tag, attrs]) => {
+      const attrStr = Object.entries(attrs)
+        .map(([k, v]) => `${k}="${escapeAttr(String(v))}"`)
+        .join(' ');
+      return `<${tag} ${attrStr}></${tag}>`;
+    })
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" class="${escapeAttr(className)}" aria-hidden="true">${inner}</svg>`;
 }
 
 /**

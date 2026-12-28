@@ -1,3 +1,4 @@
+import { EmptyState } from '../../components/ui';
 import { getAllGrammar, getAllMistakes } from '../../core/state-ops';
 import { appStore } from '../../store/app.store';
 import { escapeAttr, escapeHtml } from '../../utils/helpers';
@@ -46,8 +47,8 @@ export function renderGrammarSection(): void {
     const active = btn.dataset.gsub === grammarSubTab;
     btn.setAttribute('aria-pressed', String(active));
     btn.className = active
-      ? 'grammar-sub-btn eb-btn-touch px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition'
-      : 'grammar-sub-btn eb-btn-touch px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition';
+      ? 'grammar-sub-btn ui-btn ui-btn-primary ui-btn-md'
+      : 'grammar-sub-btn ui-btn ui-btn-secondary ui-btn-md';
   });
 
   const container = document.getElementById('grammar-content');
@@ -55,17 +56,15 @@ export function renderGrammarSection(): void {
 
   if (grammarSubTab === 'mistakes') {
     if (allMistakes.length === 0) {
-      container.innerHTML = `
-        <div class="eb-card border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
-          <div class="text-4xl" aria-hidden="true">🚨</div>
-          <h3 class="text-base font-extrabold">Chưa có lỗi sai nào trong tài khoản này</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Nạp lỗi sai từ buổi học Gemini hoặc nạp bộ 16 lỗi Việt → Anh có sẵn.</p>
-          <div class="flex flex-wrap justify-center gap-2">
-            <button type="button" onclick="openGeminiModal()" class="eb-btn-touch px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">✨ Nạp từ Gemini</button>
-            <button type="button" onclick="handleImportPersonalPack()" class="eb-btn-touch px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">📦 Nạp bộ dữ liệu mẫu</button>
-          </div>
-        </div>
-      `;
+      container.innerHTML = EmptyState({
+        emoji: '🚨',
+        title: 'Chưa có lỗi sai nào trong tài khoản này',
+        description: 'Nạp lỗi sai từ buổi học Gemini hoặc nạp bộ 16 lỗi Việt → Anh có sẵn.',
+        actions: [
+          { label: 'Nạp từ Gemini', icon: 'sparkles', variant: 'primary', size: 'md', onClickAttr: 'openGeminiModal()' },
+          { label: 'Nạp bộ dữ liệu mẫu', icon: 'download', variant: 'secondary', size: 'md', onClickAttr: 'handleImportPersonalPack()' }
+        ]
+      });
       return;
     }
     container.innerHTML = `
@@ -107,17 +106,15 @@ export function renderGrammarSection(): void {
     `;
   } else {
     if (allGrammar.length === 0) {
-      container.innerHTML = `
-        <div class="eb-card border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
-          <div class="text-4xl" aria-hidden="true">💡</div>
-          <h3 class="text-base font-extrabold">Chưa có điểm ngữ pháp nào trong tài khoản này</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Nạp điểm ngữ pháp từ Gemini hoặc nạp bộ 6 chủ điểm cốt lõi có sẵn.</p>
-          <div class="flex flex-wrap justify-center gap-2">
-            <button type="button" onclick="openGeminiModal()" class="eb-btn-touch px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">✨ Nạp từ Gemini</button>
-            <button type="button" onclick="handleImportPersonalPack()" class="eb-btn-touch px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">📦 Nạp bộ dữ liệu mẫu</button>
-          </div>
-        </div>
-      `;
+      container.innerHTML = EmptyState({
+        emoji: '💡',
+        title: 'Chưa có điểm ngữ pháp nào trong tài khoản này',
+        description: 'Nạp điểm ngữ pháp từ Gemini hoặc nạp bộ 6 chủ điểm cốt lõi có sẵn.',
+        actions: [
+          { label: 'Nạp từ Gemini', icon: 'sparkles', variant: 'primary', size: 'md', onClickAttr: 'openGeminiModal()' },
+          { label: 'Nạp bộ dữ liệu mẫu', icon: 'download', variant: 'secondary', size: 'md', onClickAttr: 'handleImportPersonalPack()' }
+        ]
+      });
       return;
     }
     container.innerHTML = `

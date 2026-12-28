@@ -1,3 +1,4 @@
+import { EmptyState } from '../../components/ui';
 import { getAllCategories, getAllVocab } from '../../core/state-ops';
 import type { VocabItem, WordStatus } from '../../schemas/app.schema';
 import { speakText as speakRaw } from '../../services/speech.service';
@@ -96,8 +97,8 @@ export function renderVocabSection(): void {
 
   const listBtn = document.getElementById('mode-list-btn');
   const fcBtn = document.getElementById('mode-flashcard-btn');
-  const actMode = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition';
-  const idlMode = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+  const actMode = 'nested-inner px-3 h-7 text-xs font-semibold bg-[var(--bg-surface)] text-[var(--accent-brand)] shadow-xs transition';
+  const idlMode = 'nested-inner px-3 h-7 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition';
   if (listBtn) {
     listBtn.className = vocabMode === 'list' ? actMode : idlMode;
     listBtn.setAttribute('aria-pressed', String(vocabMode === 'list'));
@@ -136,6 +137,16 @@ export function renderVocabSection(): void {
   if (!emptyEl || !fcView || !listView) return;
 
   if (filteredVocab.length === 0) {
+    emptyEl.innerHTML = EmptyState({
+      icon: 'search',
+      title: 'Không tìm thấy từ vựng phù hợp',
+      description: 'Thử đổi từ khóa, bộ lọc trạng thái, thêm từ mới hoặc nạp bộ 132 từ mẫu.',
+      actions: [
+        { label: 'Xem tất cả từ vựng', icon: 'rotateCcw', variant: 'primary', size: 'md', onClickAttr: 'resetVocabFilters()' },
+        { label: 'Thêm từ mới', icon: 'plus', variant: 'secondary', size: 'md', onClickAttr: "openImportModal('single')" },
+        { label: 'Nạp bộ 132 từ mẫu', icon: 'download', variant: 'secondary', size: 'md', onClickAttr: 'handleImportPersonalPack()' }
+      ]
+    });
     emptyEl.classList.remove('hidden');
     fcView.classList.add('hidden');
     listView.classList.add('hidden');

@@ -1,5 +1,13 @@
 import './styles/main.css';
+import {
+  closeModal,
+  ensureToastProvider,
+  initModalPortal,
+  mountThemeToggles,
+  showToast
+} from './components/ui';
 import { getAllVocab, getDailyDoneCount } from './core/state-ops';
+import { syncLegacyDarkModeIfUnset, useTheme, type ThemeMode } from './hooks/use-theme';
 import { subscribeAuthState } from './services/auth.service';
 import {
   bindGistStore,
@@ -57,7 +65,6 @@ import {
   toggleGeminiItem,
   updateBulkPreview
 } from './ui/modals';
-import { initModalAccessibility, showToast } from './ui/ui-kit';
 import {
   answerDailyQuiz,
   completeDailyGrammarStep,
@@ -134,35 +141,48 @@ import {
   shuffleFlashcards,
   speakCurrentCard
 } from './ui/views/vocab.view';
-import { hydrateStaticIcons, iconSvg } from './utils/icons';
+import { hydrateStaticIcons } from './utils/icons';
 
-function applyTheme(): void {
-  const dark = Boolean(appStore.getState().appState.darkMode);
-  document.documentElement.classList.toggle('dark', dark);
-  const icon = dark ? iconSvg('sun', 'w-4 h-4') : iconSvg('moon', 'w-4 h-4');
-  const label = dark ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối';
-  document.querySelectorAll('#dark-mode-btn, .dark-mode-btn-mirror').forEach((btn) => {
-    btn.innerHTML = icon;
-    btn.setAttribute('aria-label', label);
-  });
-}
-
-function toggleDarkMode(): void {
+function setAppThemeMode(mode: ThemeMode): void {
+  const theme = useTheme();
+  const snap = theme.setMode(mode);
   appStore.getState().updateAppState(
     (draft) => {
-      draft.darkMode = !draft.darkMode;
+      draft.darkMode = snap.resolved === 'dark';
     },
     { triggerSync: true }
   );
-  applyTheme();
+}
+
+function cycleAppThemeMode(): void {
+  const theme = useTheme();
+  const snap = theme.cycleMode();
+  appStore.getState().updateAppState(
+    (draft) => {
+      draft.darkMode = snap.resolved === 'dark';
+    },
+    { triggerSync: true }
+  );
+}
+
+function toggleDarkMode(): void {
+  const theme = useTheme();
+  const next: ThemeMode = theme.resolved === 'dark' ? 'light' : 'dark';
+  setAppThemeMode(next);
+}
+
+function closeSyncQueueModal(): void {
+  closeModal('sync-queue-modal');
 }
 
 function applySpeechRateUI(): void {
   const rate = appStore.getState().appState.speechRate;
   const b08 = document.getElementById('speed-08');
   const b10 = document.getElementById('speed-10');
-  const activeCls = 'px-2 py-1 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition';
-  const idleCls = 'px-2 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+  const activeCls =
+    'nested-inner px-2 h-7 text-xs font-semibold num bg-[var(--bg-surface)] text-[var(--accent-brand)] shadow-xs transition';
+  const idleCls =
+    'nested-inner px-2 h-7 text-xs font-semibold num text-[var(--text-muted)] hover:text-[var(--text-primary)] transition';
   if (b08 && b10) {
     b08.className = rate === 0.8 ? activeCls : idleCls;
     b10.className = rate === 1.0 ? activeCls : idleCls;
@@ -198,8 +218,8 @@ function updateGlobalCounters(): void {
     navCount.textContent = String(all.length);
     navCount.className =
       currentTab === 'vocab'
-        ? 'eb-badge eb-badge-sm eb-badge-glass'
-        : 'eb-badge eb-badge-sm eb-badge-neutral';
+        ? 'eb-badge eb-badge-sm eb-badge-glass num'
+        : 'eb-badge eb-badge-sm eb-badge-neutral num';
   }
 
   const navDaily = document.getElementById('nav-daily-badge');
@@ -208,10 +228,10 @@ function updateGlobalCounters(): void {
     navDaily.textContent = doneCount === 4 ? '✓ 4/4' : `${doneCount}/4`;
     navDaily.className =
       doneCount === 4
-        ? 'eb-badge eb-badge-sm eb-badge-solid-success'
+        ? 'eb-badge eb-badge-sm eb-badge-solid-success num'
         : currentTab === 'daily'
-          ? 'eb-badge eb-badge-sm eb-badge-glass-amber'
-          : 'eb-badge eb-badge-sm eb-badge-warning';
+          ? 'eb-badge eb-badge-sm eb-badge-glass-amber num'
+          : 'eb-badge eb-badge-sm eb-badge-warning num';
   }
 
   (['spotFix', 'gapFill', 'reflex'] as const).forEach((m) => {
@@ -220,8 +240,8 @@ function updateGlobalCounters(): void {
       const val = appState.bestScores[m];
       badge.textContent = val ? `Tốt nhất: ${val}` : 'Chưa làm';
       badge.className = val
-        ? 'eb-badge eb-badge-sm eb-badge-success'
-        : 'eb-badge eb-badge-sm eb-badge-neutral';
+        ? 'eb-badge eb-badge-sm eb-badge-success num'
+        : 'eb-badge eb-badge-sm eb-badge-neutral num';
     }
   });
 }
@@ -255,8 +275,8 @@ function switchMainTab(tab: MainTab): void {
     const active = btn.dataset.tab === tab;
     btn.setAttribute('aria-selected', String(active));
     btn.className = active
-      ? 'main-tab-btn eb-btn-touch shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition'
-      : 'main-tab-btn eb-btn-touch shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+      ? 'main-tab-btn ui-btn ui-btn-primary ui-btn-md shrink-0'
+      : 'main-tab-btn ui-btn ui-btn-ghost ui-btn-md shrink-0';
   });
 
   updateGlobalCounters();
@@ -281,9 +301,11 @@ function quickStudyUnmastered(): void {
   showToast('Bắt đầu ôn Flashcard các từ chưa thuộc!', '🃏');
 }
 
-// Register typed handlers onto window for HTML event attributes
 const globalHandlers = {
   toggleDarkMode,
+  setAppThemeMode,
+  cycleAppThemeMode,
+  closeSyncQueueModal,
   setSpeechRate,
   speakText,
   switchMainTab,
@@ -390,7 +412,7 @@ const globalHandlers = {
   exportFullBackup,
   handleRestoreBackup,
 
-  // GitHub Gist Sync (Secondary / Guest Cloud Sync)
+  // GitHub Gist Sync
   openCloudSyncModal,
   closeCloudSyncModal,
   toggleCloudTokenVisibility,
@@ -407,8 +429,12 @@ Object.assign(window, globalHandlers);
 
 function bootstrap(): void {
   hydrateStaticIcons();
-  initModalAccessibility();
+  ensureToastProvider();
+  initModalPortal();
   initVocabKeyboardShortcuts();
+
+  syncLegacyDarkModeIfUnset(appStore.getState().appState.darkMode);
+  mountThemeToggles();
 
   bindGistStore({
     getState: () => appStore.getState().appState,
@@ -418,7 +444,6 @@ function bootstrap(): void {
   loadGistConfig();
   updateCloudModalUI();
 
-  // Reactive Zustand subscriber: keeps theme, counters, auth bar, and active view in sync
   let prevState = appStore.getState();
   appStore.subscribe((next) => {
     const authChanged =
@@ -433,7 +458,6 @@ function bootstrap(): void {
       renderAccountModalContent();
     }
     if (dataChanged) {
-      applyTheme();
       applySpeechRateUI();
       updateGlobalCounters();
       if (next.currentTab === 'dashboard') renderDashboard();
@@ -442,25 +466,21 @@ function bootstrap(): void {
   });
 
   appStore.getState().ensureTodayRecord();
-  applyTheme();
   applySpeechRateUI();
   renderHeaderAuthUI();
   updateGlobalCounters();
   switchMainTab('dashboard');
 
-  // Firebase Auth listener (per-account isolation + auto-migration + real-time Firestore sync)
   subscribeAuthState((user) => {
     void appStore.getState().handleAuthUserChanged(user).then(() => {
       renderHeaderAuthUI();
       renderAccountModalContent();
-      applyTheme();
       applySpeechRateUI();
       updateGlobalCounters();
       renderCurrentTab();
     });
   });
 
-  // Visibility & online listeners for clean cloud flushing
   document.addEventListener('visibilitychange', () => {
     const { authUser } = appStore.getState();
     if (document.visibilityState === 'hidden') {
@@ -488,7 +508,6 @@ function bootstrap(): void {
     navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW register error:', err));
   }
 
-  // Only pull Gist on startup if not logged into Firebase
   if (!appStore.getState().firebaseConfigured && isGistConnectedAndAuto()) {
     void pullFromCloud(false);
   }
