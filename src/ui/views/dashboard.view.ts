@@ -1,4 +1,4 @@
-import { Alert, Button, EmptyState } from '../../components/ui';
+import { Alert, Button, EmptyState, renderDashboardSkeleton } from '../../components/ui';
 import {
   computeDisciplineStreak,
   getAllCategories,
@@ -15,7 +15,7 @@ export function renderDashboardDailyWidget(): void {
   const wrap = document.getElementById('dash-daily-widget');
   if (!wrap) return;
 
-  const { appState, authUser } = appStore.getState();
+  const { appState, authUser, sessionExpired, syncError } = appStore.getState();
   const rec = appStore.getState().ensureTodayRecord();
   const done = getDailyDoneCount(rec);
   const streak = computeDisciplineStreak(appState.dailyHistory);
@@ -54,7 +54,18 @@ export function renderDashboardDailyWidget(): void {
     `
     : '';
 
+  const sessionAlertHtml = sessionExpired
+    ? `<div class="mb-4">${Alert({
+        variant: 'danger',
+        title: 'Phiên đăng nhập đã hết hạn (401)',
+        message: syncError || 'Vui lòng đăng nhập lại để tiếp tục đồng bộ tiến độ của bạn.',
+        actionLabel: 'Đăng nhập lại',
+        actionOnClick: "openAuthModal('login')"
+      })}</div>`
+    : '';
+
   wrap.innerHTML = `
+    ${sessionAlertHtml}
     <div class="ui-card ${rec.completed ? 'border-emerald-500/40' : 'border-amber-500/40'} p-4 sm:p-5">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="space-y-2.5 flex-1 min-w-0">
@@ -100,7 +111,24 @@ export function renderDashboardDailyWidget(): void {
 }
 
 export function renderDashboard(): void {
-  const { appState, authUser } = appStore.getState();
+  const { appState, authUser, initialDataLoading } = appStore.getState();
+  const skeletonSlot = document.getElementById('dashboard-skeleton-slot');
+  const contentSlot = document.getElementById('dashboard-content');
+
+  if (initialDataLoading) {
+    if (skeletonSlot) {
+      skeletonSlot.innerHTML = renderDashboardSkeleton();
+      skeletonSlot.classList.remove('hidden');
+    }
+    contentSlot?.classList.add('hidden');
+    return;
+  }
+
+  if (skeletonSlot) {
+    skeletonSlot.classList.add('hidden');
+    skeletonSlot.innerHTML = '';
+  }
+  contentSlot?.classList.remove('hidden');
 
   const all = getAllVocab(appState);
   const total = all.length;

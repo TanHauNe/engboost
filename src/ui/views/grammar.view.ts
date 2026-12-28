@@ -2,7 +2,6 @@ import { EmptyState } from '../../components/ui';
 import { getAllGrammar, getAllMistakes } from '../../core/state-ops';
 import { appStore } from '../../store/app.store';
 import { escapeAttr, escapeHtml } from '../../utils/helpers';
-import { showToast } from '../ui-kit';
 
 let grammarSubTab: 'mistakes' | 'core' = 'mistakes';
 
@@ -12,25 +11,41 @@ export function setGrammarSubTab(sub: 'mistakes' | 'core'): void {
 }
 
 export function deleteCustomMistake(id: string): void {
-  appStore.getState().updateAppState(
-    (draft) => {
-      draft.customMistakes = draft.customMistakes.filter((m) => m.id !== id);
-    },
-    { triggerSync: true }
-  );
+  const run = (): void => {
+    void appStore.getState().performOptimisticMutation({
+      actionKey: `delete-mistake:${id}`,
+      operation: 'delete',
+      entity: 'mistake',
+      entityId: id,
+      payload: {},
+      applyOptimistic: (draft) => {
+        draft.customMistakes = draft.customMistakes.filter((m) => m.id !== id);
+      },
+      successToast: { message: 'Đã xóa lỗi sai!', icon: '🗑️' },
+      onRetry: run
+    });
+  };
+  run();
   renderGrammarSection();
-  showToast('Đã xóa lỗi sai vừa nhập!', '🗑️');
 }
 
 export function deleteCustomGrammar(id: string): void {
-  appStore.getState().updateAppState(
-    (draft) => {
-      draft.customGrammar = draft.customGrammar.filter((g) => g.id !== id);
-    },
-    { triggerSync: true }
-  );
+  const run = (): void => {
+    void appStore.getState().performOptimisticMutation({
+      actionKey: `delete-grammar:${id}`,
+      operation: 'delete',
+      entity: 'grammar',
+      entityId: id,
+      payload: {},
+      applyOptimistic: (draft) => {
+        draft.customGrammar = draft.customGrammar.filter((g) => g.id !== id);
+      },
+      successToast: { message: 'Đã xóa mục ngữ pháp!', icon: '🗑️' },
+      onRetry: run
+    });
+  };
+  run();
   renderGrammarSection();
-  showToast('Đã xóa mục ngữ pháp vừa nhập!', '🗑️');
 }
 
 export function renderGrammarSection(): void {

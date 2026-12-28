@@ -1,4 +1,4 @@
-const CACHE_NAME = 'engboost-shell-v8';
+const CACHE_NAME = 'engboost-shell-v9';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 
 const NETWORK_ONLY_HOSTS = [
@@ -27,8 +27,11 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Never cache Auth, Firestore, or GitHub API traffic
-  if (NETWORK_ONLY_HOSTS.some((host) => url.hostname.endsWith(host))) {
+  // Never cache Auth, Firestore, GitHub API, or local REST API traffic
+  if (
+    NETWORK_ONLY_HOSTS.some((host) => url.hostname.endsWith(host)) ||
+    url.pathname.startsWith('/api/')
+  ) {
     event.respondWith(fetch(event.request));
     return;
   }

@@ -1,6 +1,5 @@
 import './styles/main.css';
 import {
-  closeModal,
   ensureToastProvider,
   initModalPortal,
   mountThemeToggles,
@@ -28,7 +27,7 @@ import {
   updateCloudModalUI
 } from './services/gist-sync.service';
 import { initSpeechVoices, speakText as speakRaw } from './services/speech.service';
-import { appStore, type MainTab } from './store/app.store';
+import { appStore, registerReAuthPromptHandler, type MainTab } from './store/app.store';
 import {
   closeAccountModal,
   closeAuthModal,
@@ -145,6 +144,16 @@ import {
   shuffleFlashcards,
   speakCurrentCard
 } from './ui/views/vocab.view';
+import {
+  closeSyncQueueModal,
+  handleDiscardOutboxItem,
+  handleRetryOutboxItem,
+  handleSyncNowFromModal,
+  openSyncQueueModal,
+  renderNetworkSyncUI,
+  renderSyncQueueModalContent
+} from './ui/sync-status';
+
 import { hydrateStaticIcons } from './utils/icons';
 
 function setAppThemeMode(mode: ThemeMode): void {
@@ -173,10 +182,6 @@ function toggleDarkMode(): void {
   const theme = useTheme();
   const next: ThemeMode = theme.resolved === 'dark' ? 'light' : 'dark';
   setAppThemeMode(next);
-}
-
-function closeSyncQueueModal(): void {
-  closeModal('sync-queue-modal');
 }
 
 function applySpeechRateUI(): void {
@@ -309,7 +314,11 @@ const globalHandlers = {
   toggleDarkMode,
   setAppThemeMode,
   cycleAppThemeMode,
+  openSyncQueueModal,
   closeSyncQueueModal,
+  handleSyncNowFromModal,
+  handleRetryOutboxItem,
+  handleDiscardOutboxItem,
   setSpeechRate,
   speakText,
   switchMainTab,
@@ -437,6 +446,8 @@ function bootstrap(): void {
   initModalPortal();
   initVocabKeyboardShortcuts();
 
+  registerReAuthPromptHandler(() => openAuthModal('login'));
+
   // Register runtime view clearers so logout/account switches purge every timer & view cache immediately
   sessionIsolation.registerCacheClearer(() => {
     resetDailyRuntime();
@@ -461,7 +472,15 @@ function bootstrap(): void {
     const authChanged =
       next.authUser !== prevState.authUser ||
       next.authLoading !== prevState.authLoading ||
-      next.syncStatus !== prevState.syncStatus;
+      next.syncStatus !== prevState.syncStatus ||
+      next.sessionExpired !== prevState.sessionExpired;
+    const syncUiChanged =
+      authChanged ||
+      next.outboxItems !== prevState.outboxItems ||
+      next.isOnline !== prevState.isOnline ||
+      next.backgroundRefetching !== prevState.backgroundRefetching;
+    const loadingChanged = next.initialDataLoading !== prevState.initialDataLoading;
+    const outboxChanged = next.outboxItems !== prevState.outboxItems;
     const dataChanged = next.appState !== prevState.appState;
     prevState = next;
 
@@ -469,23 +488,28 @@ function bootstrap(): void {
       renderHeaderAuthUI();
       renderAccountModalContent();
     }
-    if (dataChanged) {
+    if (syncUiChanged) {
+      renderNetworkSyncUI();
+      renderSyncQueueModalContent();
+    }
+    if (dataChanged || loadingChanged || outboxChanged) {
       applySpeechRateUI();
       updateGlobalCounters();
-      if (next.currentTab === 'dashboard') renderDashboard();
-      else if (authChanged) renderCurrentTab();
+      renderCurrentTab();
     }
   });
 
   appStore.getState().ensureTodayRecord();
   applySpeechRateUI();
   renderHeaderAuthUI();
+  renderNetworkSyncUI();
   updateGlobalCounters();
   switchMainTab('dashboard');
 
   subscribeAuthState((user) => {
     void appStore.getState().handleAuthUserChanged(user).then(() => {
       renderHeaderAuthUI();
+      renderNetworkSyncUI();
       renderAccountModalContent();
       applySpeechRateUI();
       updateGlobalCounters();
@@ -499,19 +523,26 @@ function bootstrap(): void {
       if (authUser) void appStore.getState().flushPendingCloudSave();
       else flushGistIfDirty();
     } else if (document.visibilityState === 'visible') {
-      if (!authUser && isGistConnectedAndAuto()) {
+      if (authUser && navigator.onLine) {
+        void appStore.getState().revalidateInBackground();
+      } else if (!authUser && isGistConnectedAndAuto()) {
         void pullFromCloud(false);
       }
     }
   });
 
   window.addEventListener('online', () => {
+    appStore.getState().setOnlineState(true);
     const { authUser } = appStore.getState();
     if (authUser) {
-      void appStore.getState().flushPendingCloudSave();
+      void appStore.getState().flushOutboxNow().then(() => appStore.getState().flushPendingCloudSave());
     } else if (isGistConnectedAndAuto()) {
       void pullFromCloud(false);
     }
+  });
+
+  window.addEventListener('offline', () => {
+    appStore.getState().setOnlineState(false);
   });
 
   initSpeechVoices();

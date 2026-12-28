@@ -9,7 +9,7 @@ import {
 import { appStore } from '../store/app.store';
 import { escapeHtml } from '../utils/helpers';
 import { iconSvg } from '../utils/icons';
-import { closeModal, openModal, setButtonLoading, showToast } from './ui-kit';
+import { closeModal, openConfirmModal, openModal, setButtonLoading, showToast } from './ui-kit';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
@@ -66,8 +66,8 @@ export function switchAuthMode(mode: AuthMode): void {
 }
 
 export function openAuthModal(mode: AuthMode = 'login'): void {
-  const { authUser } = appStore.getState();
-  if (authUser) {
+  const { authUser, sessionExpired } = appStore.getState();
+  if (authUser && !sessionExpired) {
     openAccountModal();
     return;
   }
@@ -117,7 +117,9 @@ export function renderHeaderAuthUI(): void {
     syncing: 'bg-amber-400 animate-pulse',
     synced: 'bg-emerald-500',
     error: 'bg-rose-500',
-    offline: 'bg-amber-500'
+    offline: 'bg-amber-500',
+    auth_expired: 'bg-rose-500',
+    conflict: 'bg-amber-500'
   };
 
   const desktopSlot = document.getElementById('header-auth-desktop');
@@ -172,27 +174,34 @@ export function renderHeaderAuthUI(): void {
 export function renderAccountModalContent(): void {
   const wrap = document.getElementById('account-modal-body');
   if (!wrap) return;
-  const { authUser, syncStatus, syncError, lastSyncedAt, appState } = appStore.getState();
+  const { authUser, syncStatus, syncError, lastSyncedAt, appState, outboxItems } = appStore.getState();
 
   if (!authUser) {
-    wrap.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Bạn chưa đăng nhập.</p>`;
+    wrap.innerHTML = `<p class="text-xs text-[var(--text-muted)] text-center py-4">Bạn chưa đăng nhập.</p>`;
     return;
   }
 
   const statusTextMap: Record<typeof syncStatus, string> = {
     idle: 'Sẵn sàng đồng bộ',
-    syncing: 'Đang đồng bộ với Firebase Cloud...',
-    synced: 'Đã đồng bộ an toàn trên Firebase Cloud',
+    syncing: 'Đang đồng bộ với Cloud...',
+    synced: 'Đã đồng bộ an toàn trên Cloud',
     error: `Lỗi đồng bộ: ${syncError || 'Vui lòng thử lại'}`,
-    offline: 'Đang ngoại tuyến — dữ liệu sẽ tự đồng bộ khi có mạng'
+    offline: 'Đang ngoại tuyến — dữ liệu sẽ tự đồng bộ khi có mạng',
+    auth_expired: 'Phiên đăng nhập đã hết hạn (401) — vui lòng đăng nhập lại',
+    conflict: 'Có xung đột dữ liệu — mở hàng đợi đồng bộ để xử lý'
   };
 
   const badgeCls =
     syncStatus === 'synced'
-      ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-      : syncStatus === 'error'
-        ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300'
-        : 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-300';
+      ? 'ui-alert ui-alert-success block'
+      : syncStatus === 'error' || syncStatus === 'auth_expired'
+        ? 'ui-alert ui-alert-danger block'
+        : 'ui-alert ui-alert-warning block';
+
+  const pendingBadgeHtml =
+    outboxItems.length > 0
+      ? `<div class="ui-alert ui-alert-warning"><div class="text-xs">Hiện có <strong class="num">${outboxItems.length}</strong> thay đổi trong hàng đợi đồng bộ của tài khoản này.</div></div>`
+      : '';
 
   const masteredCount = Object.values(appState.statusMap).filter((v) => v === 'mastered').length;
   const vocabCount = appState.customVocab.length;
@@ -211,12 +220,13 @@ export function renderAccountModalContent(): void {
       </div>
     </div>
 
-    <div class="p-3.5 rounded-xl border text-xs font-medium ${badgeCls}">
+    <div class="${badgeCls}">
       <div class="font-bold">${escapeHtml(statusTextMap[syncStatus])}</div>
       <div class="text-[11px] opacity-80 mt-0.5">
         ${lastSyncedAt ? `Cập nhật gần nhất: ${new Date(lastSyncedAt).toLocaleString('vi-VN')}` : 'Chưa có mốc đồng bộ'}
       </div>
     </div>
+    ${pendingBadgeHtml}
 
     <div class="grid grid-cols-3 gap-2 text-center">
       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
@@ -366,6 +376,33 @@ export async function handleImportPersonalPack(): Promise<void> {
 }
 
 export async function handleLogoutClick(): Promise<void> {
+  const { outboxItems, isOnline, sessionExpired, authUser } = appStore.getState();
+
+  if (appStore.getState().hasPendingOutboxWork()) {
+    const count = outboxItems.length;
+    const choice = await openConfirmModal({
+      id: 'logout-pending-warning-modal',
+      title: 'Còn thay đổi chưa đồng bộ',
+      description: `Tài khoản ${authUser?.email || ''} hiện còn ${count} thay đổi đang chờ hoặc lỗi đồng bộ.`,
+      detailHtml: `
+        <div class="ui-alert ui-alert-warning">
+          <div>Nếu đăng xuất lúc này, hàng đợi sẽ được <strong>giữ nguyên an toàn trong phân vùng riêng của tài khoản này</strong> và tuyệt đối không gửi sang tài khoản khác.</div>
+        </div>
+      `,
+      cancelLabel: 'Ở lại',
+      secondaryLabel: isOnline && !sessionExpired ? 'Đồng bộ ngay' : undefined,
+      confirmLabel: 'Vẫn đăng xuất',
+      confirmVariant: 'danger'
+    });
+
+    if (choice === 'cancel') return;
+    if (choice === 'secondary') {
+      await appStore.getState().flushOutboxNow({ manual: true, forceIgnoreBackoff: true });
+      renderAccountModalContent();
+      return;
+    }
+  }
+
   const btn = document.getElementById('account-logout-btn') as HTMLButtonElement | null;
   setButtonLoading(btn, true, 'Đang đăng xuất...');
   try {

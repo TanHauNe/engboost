@@ -9,7 +9,7 @@ import { GEMINI_PROMPT_TEMPLATE, SAMPLE_GEMINI_JSON } from '../data/curriculum';
 import { AddWordFormSchema, BackupFileSchema, sanitizeState } from '../schemas/app.schema';
 import { appStore } from '../store/app.store';
 import { copyToClipboard, downloadTextFile, escapeHtml, getTodayKey } from '../utils/helpers';
-import { setFieldError } from '../components/ui';
+import { setButtonLoading, setFieldError } from '../components/ui';
 import { closeModal, openModal, showToast } from './ui-kit';
 import { resetDailyRuntime } from './views/daily.view';
 import { resetPracticeRuntime } from './views/practice.view';
@@ -44,10 +44,11 @@ export function switchModalTab(tab: 'single' | 'bulk' | 'export'): void {
   });
 }
 
-export function handleAddSingleWord(e: Event): void {
+export async function handleAddSingleWord(e: Event): Promise<void> {
   e.preventDefault();
   const termInput = document.getElementById('new-term') as HTMLInputElement | null;
   const meaningInput = document.getElementById('new-meaning') as HTMLInputElement | null;
+  const submitBtn = document.getElementById('add-single-word-submit') as HTMLButtonElement | null;
   setFieldError(termInput, null);
   setFieldError(meaningInput, null);
 
@@ -84,20 +85,37 @@ export function handleAddSingleWord(e: Event): void {
   }
 
   const now = Date.now();
-  appStore.getState().updateAppState(
-    (draft) => {
-      draft.customVocab.unshift({
-        id: `custom_${now}`,
-        ...parsed.data,
-        createdAt: new Date(now).toISOString()
-      });
-    },
-    { triggerSync: true }
-  );
+  const tempId = `temp_vocab_${now}_${Math.random().toString(36).slice(2, 7)}`;
+  const wordPayload = {
+    id: tempId,
+    ...parsed.data,
+    createdAt: new Date(now).toISOString()
+  };
+
+  const runMutation = (): Promise<unknown> =>
+    appStore.getState().performOptimisticMutation({
+      actionKey: `add-vocab:${parsed.data.term.toLowerCase()}`,
+      operation: 'create',
+      entity: 'vocab',
+      entityId: tempId,
+      payload: wordPayload,
+      applyOptimistic: (draft) => {
+        draft.customVocab.unshift(wordPayload);
+      },
+      successToast: { message: `Đã thêm "${parsed.data.term}" vào kho từ!`, icon: '✨' },
+      onRetry: () => {
+        void runMutation();
+      }
+    });
 
   if (e.target instanceof HTMLFormElement) e.target.reset();
+  setButtonLoading(submitBtn, true, 'Đang lưu...');
   closeImportModal();
-  showToast(`Đã thêm "${parsed.data.term}" vào kho từ!`, '✨');
+  try {
+    await runMutation();
+  } finally {
+    setButtonLoading(submitBtn, false);
+  }
 }
 
 export function updateBulkPreview(): void {
