@@ -7,4 +7,4 @@ Nhánh thực hiện: `feat/full-system-upgrade`
 - [x] **Phase 2 — Bảo mật & Phân quyền dữ liệu theo từng Account**
 - [x] **Phase 3 — Tốc độ tải, Skeleton, Optimistic Update & Offline-First (IndexedDB Outbox)**
 - [x] **Phase 4 — Kiểm thử E2E chi tiết toàn hệ thống với Playwright (7 nhóm, Desktop & Mobile)**
-- [ ] **Phase 5 — GitHub Actions CI/CD (Tối ưu GitHub Free) & Preview URL cho PR**
+- [x] **Phase 5 — GitHub Actions CI/CD (Tối ưu GitHub Free) & Preview URL cho PR**

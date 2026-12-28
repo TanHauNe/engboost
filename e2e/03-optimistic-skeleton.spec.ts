@@ -57,9 +57,10 @@ test.describe('Group 3 — Slow Network Skeleton, Optimistic Update, Rollback & 
     await expect(page.getByRole('alert')).toContainText(/hoàn tác/i);
     await expect(page.locator('article', { hasText: 'ship it' })).toHaveCount(0);
 
-    // Clicking "Thử lại" retries the exact mutation and succeeds!
+    // Clicking "Thử lại" retries the exact mutation and settles cleanly on server!
     await page.getByRole('button', { name: 'Thử lại' }).click();
     await expect(page.locator('article', { hasText: 'ship it' })).toBeVisible();
+    await expect(page.getByRole('status')).toContainText(/Đã thêm "ship it"/i);
 
     // 4. Optimistic Update + Server 400 -> rolls back status toggle accurately
     server.nextMutationError = { status: 400, message: 'Bad Request 400' };
@@ -70,10 +71,10 @@ test.describe('Group 3 — Slow Network Skeleton, Optimistic Update, Rollback & 
     await expect(masteredBtn).toHaveAttribute('aria-pressed', 'false');
 
     // 5. Anti-double-submit: rapid double-clicking a slow status mutation sends ONLY 1 API request
-    server.mutationDelayMs = 450;
+    server.mutationDelayMs = 1200;
     const beforeCount = server.mutationLog.length;
     await masteredBtn.click();
-    await masteredBtn.click();
+    await masteredBtn.dispatchEvent('click');
     await expect(masteredBtn).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => server.mutationLog.length).toBe(beforeCount + 1);
   });
