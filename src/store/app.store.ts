@@ -216,6 +216,30 @@ function stopRemoteListenersAndTimers(): void {
   inFlightActionKeys.clear();
 }
 
+function buildEntitySnapshotBefore(
+  snapshot: AppState,
+  entity: OutboxEntity,
+  entityId: string
+): Record<string, unknown> | null {
+  if (entity === 'vocab') {
+    const prevVocab = snapshot.customVocab.find((v) => v.id === entityId);
+    const prevStatus = snapshot.statusMap[entityId] ?? null;
+    return prevVocab ? { vocab: prevVocab, status: prevStatus } : null;
+  }
+  if (entity === 'status') {
+    return { status: snapshot.statusMap[entityId] ?? null };
+  }
+  if (entity === 'mistake') {
+    const prevMistake = snapshot.customMistakes.find((m) => m.id === entityId);
+    return prevMistake ? { mistake: prevMistake } : null;
+  }
+  if (entity === 'grammar') {
+    const prevGrammar = snapshot.customGrammar.find((g) => g.id === entityId);
+    return prevGrammar ? { grammar: prevGrammar } : null;
+  }
+  return null;
+}
+
 function abortBackgroundRefetch(): void {
   if (bgRefetchController) {
     bgRefetchController.abort();
@@ -540,7 +564,8 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
             entity,
             entityId,
             payload,
-            baseVersion: get().remoteVersion
+            baseVersion: get().remoteVersion,
+            snapshotBefore: buildEntitySnapshotBefore(snapshot, entity, entityId)
           });
           if (get().authUser?.uid === uid) {
             set({
@@ -619,7 +644,8 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
             entity,
             entityId,
             payload,
-            baseVersion: get().remoteVersion
+            baseVersion: get().remoteVersion,
+            snapshotBefore: buildEntitySnapshotBefore(snapshot, entity, entityId)
           });
           set({
             outboxItems: items,
@@ -648,8 +674,7 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
             durationMs: 7000,
             actionLabel: 'Đăng nhập lại',
             onAction: () => {
-              const win = window as unknown as { openAuthModal?: (mode?: 'login') => void };
-              win.openAuthModal?.('login');
+              reAuthPromptHandler?.();
             }
           });
           return { ok: false, rolledBack: true, error: normalized.message };
@@ -908,8 +933,7 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
             durationMs: 7000,
             actionLabel: 'Đăng nhập lại',
             onAction: () => {
-              const win = window as unknown as { openAuthModal?: (mode?: 'login') => void };
-              win.openAuthModal?.('login');
+              reAuthPromptHandler?.();
             }
           });
           return;
@@ -966,8 +990,7 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
             variant: 'warning',
             actionLabel: 'Đăng nhập lại',
             onAction: () => {
-              const win = window as unknown as { openAuthModal?: (mode?: 'login') => void };
-              win.openAuthModal?.('login');
+              reAuthPromptHandler?.();
             }
           });
           return;
@@ -1015,11 +1038,36 @@ export const appStore = createStore<EngBoostStoreState>((set, get) => {
       const { discarded, remaining } = await discardSingleOutboxItem(user.uid, itemId);
       if (!discarded) return;
 
-      // Revert local optimistic change for discarded item cleanly if possible, or pull latest remote state
+      // Revert local optimistic change for discarded item cleanly using saved snapshotBefore
       const next = sanitizeState(structuredClone(get().appState));
+      const snap = discarded.snapshotBefore;
       if (discarded.entity === 'vocab' && discarded.operation === 'create') {
         next.customVocab = next.customVocab.filter((v) => v.id !== discarded.entityId);
         delete next.statusMap[discarded.entityId];
+      } else if (discarded.entity === 'vocab' && discarded.operation === 'delete' && snap && snap.vocab) {
+        const restored = sanitizeState({ customVocab: [snap.vocab] }).customVocab[0];
+        if (restored && !next.customVocab.some((v) => v.id === restored.id)) {
+          next.customVocab.unshift(restored);
+        }
+        if (snap.status === 'mastered' || snap.status === 'review') {
+          next.statusMap[discarded.entityId] = snap.status;
+        }
+      } else if (discarded.entity === 'status' && snap) {
+        if (snap.status === 'mastered' || snap.status === 'review') {
+          next.statusMap[discarded.entityId] = snap.status;
+        } else {
+          delete next.statusMap[discarded.entityId];
+        }
+      } else if (discarded.entity === 'mistake' && discarded.operation === 'delete' && snap && snap.mistake) {
+        const restored = sanitizeState({ customMistakes: [snap.mistake] }).customMistakes[0];
+        if (restored && !next.customMistakes.some((m) => m.id === restored.id)) {
+          next.customMistakes.unshift(restored);
+        }
+      } else if (discarded.entity === 'grammar' && discarded.operation === 'delete' && snap && snap.grammar) {
+        const restored = sanitizeState({ customGrammar: [snap.grammar] }).customGrammar[0];
+        if (restored && !next.customGrammar.some((g) => g.id === restored.id)) {
+          next.customGrammar.unshift(restored);
+        }
       }
 
       await persistAccountLocally(user.uid, next, get().remoteVersion);

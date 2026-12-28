@@ -30,17 +30,28 @@ test.describe('Group 6 — ThemeToggle (Light/Dark/System), Responsive Overflow,
     await page.reload();
     await expect(page.locator('html')).toHaveClass(/dark/);
 
-    // 2. Responsive check: zero horizontal overflow across all 6 main tabs
+    // 2. Responsive check: zero horizontal overflow & zero clipped header buttons across all 6 main tabs
     const tabs = ['Tổng quan', 'Kỷ luật hôm nay', 'Từ vựng', 'Ngữ pháp & Sửa lỗi', 'Luyện tập', 'Luyện nói'];
     for (const tabLabel of tabs) {
       await switchTab(page, tabLabel);
-      const overflow = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        clientWidth: document.documentElement.clientWidth
-      }));
-      expect(overflow.scrollWidth, `Horizontal overflow on tab ${tabLabel}`).toBeLessThanOrEqual(
-        overflow.clientWidth + 1
+      const layout = await page.evaluate(() => {
+        const clientWidth = document.documentElement.clientWidth;
+        const scrollWidth = document.documentElement.scrollWidth;
+        const clippedHeaderButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('header button'))
+          .filter((btn) => {
+            if (btn.closest('nav')) return false;
+            const style = window.getComputedStyle(btn);
+            return style.display !== 'none' && style.visibility !== 'hidden' && btn.offsetParent !== null;
+          })
+          .filter((btn) => btn.getBoundingClientRect().right > clientWidth + 1)
+          .map((btn) => (btn.getAttribute('aria-label') || btn.textContent || '').trim());
+
+        return { scrollWidth, clientWidth, clippedHeaderButtons };
+      });
+      expect(layout.scrollWidth, `Horizontal overflow on tab ${tabLabel}`).toBeLessThanOrEqual(
+        layout.clientWidth + 1
       );
+      expect(layout.clippedHeaderButtons, `Clipped header buttons on tab ${tabLabel}`).toEqual([]);
     }
 
     // 3. Keyboard navigation: open modal, Tab cycles focus inside dialog, Escape closes and restores focus

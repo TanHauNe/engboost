@@ -8,6 +8,8 @@ import {
   assertAccountOwnership,
   getScopedCacheKey
 } from '../src/services/account-isolation';
+import { normalizeCloudError } from '../src/services/cloud-transport';
+import { classifySyncError } from '../src/services/outbox.service';
 
 describe('Phase 2 — Security Rules & Client Account Isolation', () => {
   it('enforces granular Firestore rules without broad read/write bypasses', () => {
@@ -38,7 +40,16 @@ describe('Phase 2 — Security Rules & Client Account Isolation', () => {
       expect(err).toBeInstanceOf(AccountIsolationError);
       expect((err as AccountIsolationError).status).toBe(403);
       expect((err as AccountIsolationError).code).toBe('FORBIDDEN_CROSS_ACCOUNT');
+
+      // Cross-phase check: AccountIsolationError must normalize to 403 permanent_fail (never 500 retry!)
+      const normalized = normalizeCloudError(err);
+      expect(normalized.status).toBe(403);
+      expect(classifySyncError(err).action).toBe('permanent_fail');
     }
+
+    const unauthErr = new AccountIsolationError('UNAUTHENTICATED', 'Expired');
+    expect(normalizeCloudError(unauthErr).status).toBe(401);
+    expect(classifySyncError(unauthErr).action).toBe('pause_auth');
   });
 
   it('namespaces cache keys per uid and purges listeners, signals, and caches on switch/logout', () => {

@@ -1,7 +1,7 @@
 import { FirebaseError } from 'firebase/app';
 import { sanitizeState, type AppState } from '../schemas/app.schema';
 import type { AuthUser } from './auth.service';
-import { assertAccountOwnership } from './account-isolation';
+import { AccountIsolationError, assertAccountOwnership, sessionIsolation } from './account-isolation';
 import {
   loadAccountBundleFromFirestore,
   saveAccountStateToFirestore,
@@ -96,6 +96,10 @@ export class CloudHttpError extends Error {
 export function normalizeCloudError(err: unknown): CloudHttpError {
   if (err instanceof CloudHttpError) return err;
 
+  if (err instanceof AccountIsolationError) {
+    return new CloudHttpError(err.status, err.message, { code: err.code });
+  }
+
   if (err instanceof FirebaseError) {
     switch (err.code) {
       case 'unauthenticated':
@@ -166,8 +170,11 @@ export interface MutationResponse {
   state?: AppState;
 }
 
-// Request deduplication map keyed by userId
+// Request deduplication map keyed by userId — auto-cleared on logout/account switch
 const inFlightReads = new Map<string, Promise<RemoteStateResponse>>();
+sessionIsolation.registerCacheClearer(() => {
+  inFlightReads.clear();
+});
 
 async function httpFetchJson<T>(
   path: string,
@@ -353,22 +360,6 @@ export async function saveFullRemoteAccountState(
     activeUid,
     signal
   );
-}
-
-/**
- * Attempt to probe cross-account read via HTTP transport (verifies server-side IDOR protection).
- */
-export async function probeUserStateEndpoint(targetUid: string): Promise<Response> {
-  const session = readHttpSession();
-  const baseUrl = getHttpApiBaseUrl();
-  return fetch(`${baseUrl}/api/users/${encodeURIComponent(targetUid)}/state`, {
-    method: 'GET',
-    cache: 'no-store',
-    headers: {
-      Accept: 'application/json',
-      ...(session?.token ? { Authorization: `Bearer ${session.token}` } : {})
-    }
-  });
 }
 
 export function subscribeRemoteAccountState(

@@ -44,25 +44,25 @@
     <div class="page-container py-2.5 sm:py-3">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-3">
         <!-- Row 1 on mobile: Brand + quick utilities + Account/Login -->
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-1.5 sm:gap-2">
           <!-- Brand -->
-          <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex items-center gap-2 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white flex items-center justify-center font-extrabold text-base shadow-xs shrink-0" aria-hidden="true">E</div>
             <div class="min-w-0">
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none truncate">EngBoost</h1>
-              <p class="text-[11px] text-[var(--text-muted)] font-medium mt-0.5 truncate">Giao tiếp Thực chiến</p>
+              <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-none whitespace-nowrap">EngBoost</h1>
+              <p class="text-[11px] text-[var(--text-muted)] font-medium mt-0.5 truncate hidden min-[420px]:block sm:block">Giao tiếp Thực chiến</p>
             </div>
           </div>
 
           <!-- Mobile Row 1 Utilities + Account -->
-          <div class="flex md:hidden items-center gap-1.5 shrink-0">
+          <div class="flex md:hidden items-center gap-1 shrink-0">
             <div id="sync-status-mobile"></div>
             <div id="theme-toggle-mobile"></div>
             <button type="button" onclick="openBackupModal()" class="ui-btn ui-btn-secondary ui-btn-icon" aria-label="Sao lưu và khôi phục dữ liệu JSON" title="Sao lưu / Khôi phục (.json)">
               <span data-icon="save" data-icon-class="w-4 h-4"></span>
             </button>
-            <button type="button" onclick="openCloudSyncModal()" class="ui-btn ui-btn-secondary ui-btn-sm px-2.5 ui-control-md" aria-label="Cloud Sync qua GitHub Gist" title="GitHub Gist Sync">
-              <span class="cloud-sync-dot-mirror w-2 h-2 rounded-full bg-slate-400 shrink-0" aria-hidden="true"></span>
+            <button type="button" onclick="openCloudSyncModal()" class="ui-btn ui-btn-secondary ui-btn-icon relative" aria-label="Cloud Sync qua GitHub Gist" title="GitHub Gist Sync">
+              <span class="cloud-sync-dot-mirror absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400" aria-hidden="true"></span>
               <span data-icon="cloud" data-icon-class="w-4 h-4"></span>
             </button>
             <div id="header-auth-mobile"></div>
